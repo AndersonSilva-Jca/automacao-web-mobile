@@ -11,10 +11,6 @@ class SearchPage {
     cy.selecionarTopRotaCometa();
   }
 
-  buscaTopRotasCometa() {
-    cy.selecionarTopRotaCometa();
-  }
-
   buscaTopRotasRapidoRibeirao() {
     cy.selecionarTopRotasRapidoRibeirao();
   }

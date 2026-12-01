@@ -40,25 +40,15 @@ Cypress.ElementSelector.defaults({
   selectorPriority: ["data-*", "id", "class", "attributes", "tag", "data-js", "data-qa", "nth-child", "data-pagetype", "name"],
 });
 
-Cypress.on("uncaught:exception", (err) => {
-  if (err.message.includes("VI_EC is not defined")) {
-    return false;
-  }
-});
+// Cypress.on("uncaught:exception", (err) => {
+//   // Ignora erros conhecidos de scripts internos/terceiros dos sites JCA
+//   if (err.message.includes("VI_EC is not defined") || err.message.includes("reading 'append'")) {
+//     return false;
+//   }
 
-Cypress.on("uncaught:exception", (err, runnable) => {
-  // Retornar false impede o Cypress de falhar o teste
-  // quando o site dá erro de JavaScript interno
-  if (err.message.includes("reading 'append'")) {
-    return false;
-  }
-  // Se for outro erro, ele ainda falha (boa prática)
-  return false;
-
-  Cypress.on("uncaught:exception", (err, runnable) => {
-    return false; // impede o Cypress de falhar o teste por erros do site
-  });
-});
+//   // Evita que erros JS internos do site derrubem o fluxo E2E
+//   return false;
+// });
 require("cypress-xpath");
 
 // ❌ removido — causava corrupção de estado entre tentativas (retries) por enfileirar
