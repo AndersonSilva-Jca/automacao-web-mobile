@@ -503,12 +503,15 @@ jobs:
             echo "=== Executando Maestro com gravação de vídeo/prints ==="
             maestro test .maestro/1001_checkout.yaml -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
             # 1001_checkout.yaml
+
       - name: Coletar Evidências (Screenshots e Logs)
         if: always()
         run: |
-          mkdir -p $RESULTS_DIR
-          find ~/.maestro -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp {} $RESULTS_DIR/ 2>/dev/null || true
-          find $RESULTS_DIR -mindepth 2 -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp {} $RESULTS_DIR/ 2>/dev/null || true
+          mkdir -p "$RESULTS_DIR"
+          find "$HOME/.maestro" -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp -f {} "$RESULTS_DIR/" \; 2>/dev/null || true
+          find "$RESULTS_DIR" -mindepth 2 -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp -f {} "$RESULTS_DIR/" \; 2>/dev/null || true
+          echo "=== Ficheiros recolhidos em $RESULTS_DIR ==="
+          ls -la "$RESULTS_DIR"
 
       - name: Limpar APKs do Workspace para liberar espaço
         if: always()
