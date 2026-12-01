@@ -65,17 +65,18 @@ appId: br.com.autoviacao1001.autoviacao1001app
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
     timeout: 15000
-- waitForAnimationToEnd
-- scroll
-- waitForAnimationToEnd
-- scroll
-# - waitForAnimationToEnd
-# - scroll
-# - waitForAnimationToEnd
-# - scroll
-# - waitForAnimationToEnd
-# - scroll
-- tapOn: "Comprar"
+- repeat:
+    while:
+      notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
+    commands:
+      - swipe:
+          start: "50%,75%"
+          end: "50%,30%"
+          duration: 400
+      - tapOn:
+          text: "Comprar"
+          enabled: true
+          optional: true
 
 - runFlow:
     when:

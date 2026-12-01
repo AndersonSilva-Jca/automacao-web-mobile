@@ -1,0 +1,26 @@
+appId: me.wemobi.wemobiapp
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Pular"
+    commands:
+      - tapOn:
+          text: "Pular"
+          optional: true
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Digite seu e-mail ou CPF"
+    timeout: 10000
+- tapOn: "Digite seu e-mail ou CPF"
+- inputText: "anderson.ssantos@jcatlm.com.br"
+- tapOn: "Digite sua senha"
+- inputText: "EJiw2bDT"
+# - hideKeyboard
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Continuar"
+    timeout: 10000
+- tapOn: "Continuar"

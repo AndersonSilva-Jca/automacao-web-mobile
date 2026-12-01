@@ -53,19 +53,18 @@ appId: br.com.catarinense.catarinenseapp
 - tapOn: "Confirmar"
 - tapOn: "Buscar"
 - assertVisible: "Passagem de\u00a0IDA"
-- scroll
-- waitForAnimationToEnd
-- scroll
-- waitForAnimationToEnd
-- tapOn: "Comprar"
-- runFlow:
-    when:
-      visible: "Atenção!"
+- repeat:
+    while:
+      notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
     commands:
+      - swipe:
+          start: "50%,75%"
+          end: "50%,30%"
+          duration: 400
       - tapOn:
-          text: "Ok, entendi!"
+          text: "Comprar"
+          enabled: true
           optional: true
-      - waitForAnimationToEnd
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"

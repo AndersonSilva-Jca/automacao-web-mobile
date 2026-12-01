@@ -51,13 +51,18 @@ appId: br.com.viacaocometa.cometaapp
 - tapOn: "Confirmar"
 - tapOn: "Buscar"
 - assertVisible: "Passagem de\u00a0IDA"
-- scroll
-- waitForAnimationToEnd
-- scroll
-- waitForAnimationToEnd
-# 1. Clica no botão para comprar a passagem
-- tapOn: "Comprar"
-# 2. Verifica condicionalmente se o modal de madrugada apareceu
+- repeat:
+    while:
+      notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
+    commands:
+      - swipe:
+          start: "50%,75%"
+          end: "50%,30%"
+          duration: 400
+      - tapOn:
+          text: "Comprar"
+          enabled: true
+          optional: true
 - runFlow:
     when:
       visible: "Atenção!"
