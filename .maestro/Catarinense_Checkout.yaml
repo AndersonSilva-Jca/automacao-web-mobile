@@ -55,6 +55,8 @@ appId: br.com.catarinense.catarinenseapp
 - assertVisible: "Passagem de\u00a0IDA"
 - scroll
 - waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
 - tapOn: "Comprar"
 - runFlow:
     when:

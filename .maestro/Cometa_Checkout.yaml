@@ -53,6 +53,8 @@ appId: br.com.viacaocometa.cometaapp
 - assertVisible: "Passagem de\u00a0IDA"
 - scroll
 - waitForAnimationToEnd
+- scroll
+- waitForAnimationToEnd
 # 1. Clica no botão para comprar a passagem
 - tapOn: "Comprar"
 # 2. Verifica condicionalmente se o modal de madrugada apareceu
