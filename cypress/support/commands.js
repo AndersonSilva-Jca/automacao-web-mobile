@@ -1791,9 +1791,10 @@ Cypress.Commands.add("fecharModalGiro", () => {
 
 Cypress.Commands.add("fecharModalUpgradePoltrona", () => {
   cy.get("body").then(($body) => {
-    if ($body.find(".modal-upsell-v2-header").length > 0 && $body.find(".modal-upsell-v2-header").is(":visible")) {
+    cy.wait(2000);
+    if ($body.find(".modal-upsell-v2-actions__primary > .modal-upsell-v2-actions__text-desktop").length > 0 && $body.find(".modal-upsell-v2-actions__primary > .modal-upsell-v2-actions__text-desktop").is(":visible")) {
       cy.log("⚠️ Modal de upgrade detectado — fechando...");
-      cy.get(".modal-upsell-v2-header", { timeout: 90000 }).should("be.visible");
+      cy.get(".modal-upsell-v2-actions__primary > .modal-upsell-v2-actions__text-desktop", { timeout: 90000 }).should("be.visible");
       cy.get(".modal-upsell-v2-header__close > .jca-ico-close").click({ force: true });
     } else {
       cy.log("✅ Sem modal de upgrade");
