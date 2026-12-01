@@ -22,19 +22,23 @@ appId: br.com.autoviacao1001.autoviacao1001app
 - extendedWaitUntil:
     visible: "Origem"
     timeout: 10000
-- inputText: "Sao Paulo (Todos) (SP)"
+- inputText: "Campos dos Goy. (S.Estrada)"
 - extendedWaitUntil:
-    visible: "S\u00e3o Paulo (Todos) (SP), Localidade de Grupo"
+    visible: "Campos dos Goy. (S.Estrada) (RJ), Terminal Rodovi\u00e1rio"
     timeout: 15000
-- doubleTapOn: "S\u00e3o Paulo (Todos) (SP), Localidade de Grupo"
+- doubleTapOn: "Campos dos Goy. (S.Estrada) (RJ), Terminal Rodovi\u00e1rio"
+
+# - doubleTapOn: "S\u00e3o Paulo (Todos) (SP), Localidade de Grupo"
+- extendedWaitUntil:
+    visible: "Destino"
+    timeout: 10000
 - tapOn:
     id: "locationSearch"
-- inputText: "Rio de Janeiro (Todos)"
+- inputText: "Cabo Frio - Terminal Rodoviario (RJ)"
 - extendedWaitUntil:
-    visible: "Rio de Janeiro (Todos) (RJ), Localidade de Grupo"
+    visible: "Cabo Frio - Terminal Rodovi\u00e1rio (RJ), Terminal Rodovi\u00e1rio"
     timeout: 15000
-- tapOn: "Rio de Janeiro (Todos) (RJ), Localidade de Grupo"
-- tapOn: "Rio de Janeiro (Todos) (RJ), Localidade de Grupo"
+- doubleTapOn: "Cabo Frio - Terminal Rodovi\u00e1rio (RJ), Terminal Rodovi\u00e1rio"
 - extendedWaitUntil:
     visible: "Data"
     timeout: 10000
