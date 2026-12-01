@@ -59,12 +59,8 @@ appId: br.com.viacaocometa.cometaapp
 
 - tapOn: "Buscar"
 - assertVisible: "Passagem de\u00a0IDA"
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
+- waitForAnimationToEnd
+- scroll
 # 1. Clica no botão para comprar a passagem
 - tapOn: "Comprar"
 

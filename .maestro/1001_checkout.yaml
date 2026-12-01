@@ -63,12 +63,12 @@ appId: br.com.autoviacao1001.autoviacao1001app
     timeout: 15000
 - waitForAnimationToEnd
 - scroll
-- waitForAnimationToEnd
-- scroll
-- waitForAnimationToEnd
-- scroll
-- waitForAnimationToEnd
-- scroll
+# - waitForAnimationToEnd
+# - scroll
+# - waitForAnimationToEnd
+# - scroll
+# - waitForAnimationToEnd
+# - scroll
 - tapOn: "Comprar"
 
 - runFlow:
