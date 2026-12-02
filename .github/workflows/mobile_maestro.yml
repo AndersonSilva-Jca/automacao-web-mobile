@@ -414,22 +414,108 @@ jobs:
           api-level: 30
           target: google_apis
           arch: x86_64
-          profile: pixel_7
+          profile: pixel_5
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot -no-metrics -memory 3072
           script: |
-            export PATH="$PATH:$HOME/.maestro/bin"
+            export PATH="$PATH:$HOME/.maestro/bin:/usr/local/lib/android/sdk/platform-tools"
+            mkdir -p "$RESULTS_DIR"
+
             echo "=== Instalando APKs ==="
-            adb install-multiple ./app/apks/cometa/*.apk || true
-            adb install-multiple ./app/apks/1001/*.apk || true
-            adb install-multiple ./app/apks/catarinense/*.apk || true
-            adb install-multiple ./app/apks/wemobi/*.apk || true
+            for apk_dir in ./app/apks/cometa ./app/apks/1001 ./app/apks/catarinense ./app/apks/wemobi; do
+              if compgen -G "$apk_dir/*.apk" > /dev/null; then
+                echo "📦 Instalando APKs de $apk_dir..."
+                adb install-multiple -r "$apk_dir"/*.apk || true
+              fi
+            done
 
-            mkdir -p $RESULTS_DIR
+            echo "=== Executando todos os fluxos em .maestro/ ==="
+            mkdir -p "$RESULTS_DIR/junit_parts"
+            FLOW_INDEX=0
+            OVERALL_EXIT=0
 
-            echo "=== Executando Maestro com gravação de vídeo/prints ==="
-            maestro test .maestro/ -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
-            # 1001_checkout.yaml
+            for flow in .maestro/*.yaml; do
+              [ -e "$flow" ] || continue
+              FLOW_INDEX=$((FLOW_INDEX + 1))
+              FLOW_BASE=$(basename "$flow" .yaml)
+              echo "▶️ [$FLOW_INDEX] Rodando $flow..."
+
+              # Garante que o device ainda está saudável antes de cada fluxo
+              adb wait-for-device || true
+
+              set +e
+              maestro test "$flow" \
+                -e LOGIN="$LOGIN" \
+                -e SENHA="$SENHA" \
+                -e LOGIN2="$LOGIN2" \
+                -e SENHA2="$SENHA2" \
+                --format junit \
+                --output "$RESULTS_DIR/junit_parts/${FLOW_INDEX}_${FLOW_BASE}.xml" \
+                --test-output-dir "$RESULTS_DIR"
+              FLOW_EXIT=$?
+              set -e
+
+              if [ "$FLOW_EXIT" -ne 0 ]; then
+                echo "⚠️ Fluxo $flow finalizou com código $FLOW_EXIT"
+                OVERALL_EXIT=1
+              fi
+            done
+
+            # Mescla os XMLs individuais em $RESULTS_DIR/output.xml para métricas, R2 e Apps Script
+            python3 - <<'PY'
+            import glob
+            import os
+            import xml.etree.ElementTree as ET
+
+            results_dir = os.environ.get("RESULTS_DIR", "results")
+            parts = sorted(glob.glob(os.path.join(results_dir, "junit_parts", "*.xml")))
+
+            root_out = ET.Element("testsuites")
+            total_tests = 0
+            total_failures = 0
+            total_time = 0.0
+
+            for p in parts:
+                try:
+                    tree = ET.parse(p)
+                    r = tree.getroot()
+                    for ts in r.findall(".//testsuite"):
+                        suite_el = ET.SubElement(root_out, "testsuite", ts.attrib)
+                        for tc in ts.findall("testcase"):
+                suite_el.append(tc)
+                total_tests += 1
+                try:
+                    total_time += float(tc.get("time", "0") or 0)
+                except ValueError:
+                    pass
+                if tc.find("failure") is not None or tc.find("error") is not None:
+                    total_failures += 1
+                except Exception as e:
+                    print(f"Aviso ao ler {p}: {e}")
+
+            root_out.set("tests", str(total_tests))
+            root_out.set("failures", str(total_failures))
+            root_out.set("time", f"{total_time:.3f}")
+
+            out_path = os.path.join(results_dir, "output.xml")
+            ET.ElementTree(root_out).write(out_path, encoding="utf-8", xml_declaration=True)
+            print(f"Consolidado gerado em {out_path}: {total_tests} testes, {total_failures} falhas.")
+            PY
+
+            exit "$OVERALL_EXIT"
+          # script: |
+          #   export PATH="$PATH:$HOME/.maestro/bin"
+          #   echo "=== Instalando APKs ==="
+          #   adb install-multiple ./app/apks/cometa/*.apk || true
+          #   adb install-multiple ./app/apks/1001/*.apk || true
+          #   adb install-multiple ./app/apks/catarinense/*.apk || true
+          #   adb install-multiple ./app/apks/wemobi/*.apk || true
+
+          #   mkdir -p $RESULTS_DIR
+
+          #   echo "=== Executando Maestro com gravação de vídeo/prints ==="
+          #   maestro test .maestro/ -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
+          #   # 1001_checkout.yaml
 
       - name: Coletar Evidências (Screenshots e Logs)
         if: always()
