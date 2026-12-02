@@ -417,28 +417,28 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot -no-metrics -memory 3072
-          script: |
-            export PATH="$PATH:$HOME/.maestro/bin:/usr/local/lib/android/sdk/platform-tools"
-            mkdir -p "$RESULTS_DIR" "$RESULTS_DIR/junit_parts"
-            echo "=== Instalando APKs ==="
-            for d in ./app/apks/cometa ./app/apks/1001 ./app/apks/catarinense ./app/apks/wemobi; do if ls "$d"/*.apk >/dev/null 2>&1; then echo "Instalando $d..."; adb install-multiple -r "$d"/*.apk || true; fi; done
-            echo "=== Executando todos os fluxos em .maestro/ ==="
-            OVERALL_EXIT=0; IDX=0; for f in .maestro/*.yaml; do [ -e "$f" ] || continue; IDX=$((IDX+1)); BASE=$(basename "$f" .yaml); echo "[$IDX] Rodando $f"; adb wait-for-device || true; maestro test "$f" -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output "$RESULTS_DIR/junit_parts/${IDX}_${BASE}.xml" --test-output-dir "$RESULTS_DIR" || OVERALL_EXIT=1; done
-            python3 -c 'import glob, os, xml.etree.ElementTree as ET; res = os.environ.get("RESULTS_DIR", "results"); root_out = ET.Element("testsuites"); tot = fail = 0; tm = 0.0; [ (root_out.append(s), [ (globals().__setitem__("tot", tot + 1), globals().__setitem__("fail", fail + (1 if tc.find("failure") is not None or tc.find("error") is not None else 0)), globals().__setitem__("tm", tm + float(tc.get("time", "0") or 0))) for tc in s.findall("testcase") ]) for p in sorted(glob.glob(os.path.join(res, "junit_parts", "*.xml"))) for s in ET.parse(p).getroot().findall(".//testsuite") ]; root_out.attrib.update({"tests": str(tot), "failures": str(fail), "time": f"{tm:.3f}"}); ET.ElementTree(root_out).write(os.path.join(res, "output.xml"), encoding="utf-8", xml_declaration=True); print(f"Consolidado: {tot} testes, {fail} falhas")'
-            exit "$OVERALL_EXIT"
           # script: |
-          #   export PATH="$PATH:$HOME/.maestro/bin"
+          #   export PATH="$PATH:$HOME/.maestro/bin:/usr/local/lib/android/sdk/platform-tools"
+          #   mkdir -p "$RESULTS_DIR" "$RESULTS_DIR/junit_parts"
           #   echo "=== Instalando APKs ==="
-          #   adb install-multiple ./app/apks/cometa/*.apk || true
-          #   adb install-multiple ./app/apks/1001/*.apk || true
-          #   adb install-multiple ./app/apks/catarinense/*.apk || true
-          #   adb install-multiple ./app/apks/wemobi/*.apk || true
+          #   for d in ./app/apks/cometa ./app/apks/1001 ./app/apks/catarinense ./app/apks/wemobi; do if ls "$d"/*.apk >/dev/null 2>&1; then echo "Instalando $d..."; adb install-multiple -r "$d"/*.apk || true; fi; done
+          #   echo "=== Executando todos os fluxos em .maestro/ ==="
+          #   OVERALL_EXIT=0; IDX=0; for f in .maestro/Catarinense_Checkout.yaml; do [ -e "$f" ] || continue; IDX=$((IDX+1)); BASE=$(basename "$f" .yaml); echo "[$IDX] Rodando $f"; adb wait-for-device || true; maestro test "$f" -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output "$RESULTS_DIR/junit_parts/${IDX}_${BASE}.xml" --test-output-dir "$RESULTS_DIR" || OVERALL_EXIT=1; done
+          #   python3 -c 'import glob, os, xml.etree.ElementTree as ET; res = os.environ.get("RESULTS_DIR", "results"); root_out = ET.Element("testsuites"); tot = fail = 0; tm = 0.0; [ (root_out.append(s), [ (globals().__setitem__("tot", tot + 1), globals().__setitem__("fail", fail + (1 if tc.find("failure") is not None or tc.find("error") is not None else 0)), globals().__setitem__("tm", tm + float(tc.get("time", "0") or 0))) for tc in s.findall("testcase") ]) for p in sorted(glob.glob(os.path.join(res, "junit_parts", "*.xml"))) for s in ET.parse(p).getroot().findall(".//testsuite") ]; root_out.attrib.update({"tests": str(tot), "failures": str(fail), "time": f"{tm:.3f}"}); ET.ElementTree(root_out).write(os.path.join(res, "output.xml"), encoding="utf-8", xml_declaration=True); print(f"Consolidado: {tot} testes, {fail} falhas")'
+          #   exit "$OVERALL_EXIT"
+          script: |
+            export PATH="$PATH:$HOME/.maestro/bin"
+            echo "=== Instalando APKs ==="
+            adb install-multiple ./app/apks/cometa/*.apk || true
+            adb install-multiple ./app/apks/1001/*.apk || true
+            adb install-multiple ./app/apks/catarinense/*.apk || true
+            adb install-multiple ./app/apks/wemobi/*.apk || true
 
-          #   mkdir -p $RESULTS_DIR
+            mkdir -p $RESULTS_DIR
 
-          #   echo "=== Executando Maestro com gravação de vídeo/prints ==="
-          #   maestro test .maestro/ -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
-          #   # 1001_checkout.yaml
+            echo "=== Executando Maestro com gravação de vídeo/prints ==="
+            maestro test .maestro/ -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
+            # 1001_checkout.yaml
 
       - name: Coletar Evidências (Screenshots e Logs)
         if: always()
