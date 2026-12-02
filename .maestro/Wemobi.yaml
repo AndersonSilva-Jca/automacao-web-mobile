@@ -38,8 +38,9 @@
     timeout: 10000
 - doubleTapOn: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
 - extendedWaitUntil:
-    visible: "Para onde voc\u00ea quer ir?"
+    visible: "Destino"
     timeout: 10000
+- tapOn: "Para onde voc\u00ea quer ir?"
 - inputText: "sao paulo - rodoviaria barra funda"
 - extendedWaitUntil:
     visible: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
@@ -92,6 +93,42 @@
     visible: "Escolha o seu assento"
     timeout: 10000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-- tapOn: "Assento aleat\u00f3rio"
-- tapOn: "Pr\u00f3ximo passo"
-- assertVisible: "Digite o CUPOM"
+# - tapOn: "Assento aleat\u00f3rio"
+# - tapOn: "Pr\u00f3ximo passo"
+# - assertVisible: "Digite o CUPOM"
+- evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
+
+- runFlow:
+    when:
+      visible:
+        text: "^[0-9]{1,2}$"
+        index: ${output.indiceSorteado}
+    commands:
+      - tapOn:
+          text: "^[0-9]{1,2}$"
+          index: ${output.indiceSorteado}
+
+- runFlow:
+    when:
+      notVisible:
+        text: "^[0-9]{1,2}$"
+        index: ${output.indiceSorteado}
+    commands:
+      # O palpite estourou o total de assentos deste mapa (ex: mapa de cama, só 4) --
+      # cai num índice que com certeza existe, já que o mapa de assentos está na tela
+      - tapOn:
+          text: "^[0-9]{1,2}$"
+          index: 0
+- tapOn: "Continuar "
+# - repeat:
+#     while:
+#       notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
+#     commands:
+#       - swipe:
+#           start: "50%,75%"
+#           end: "50%,30%"
+#           duration: 400
+#       - tapOn:
+#           text: "Comprar"
+#           enabled: true
+#           optional: true
