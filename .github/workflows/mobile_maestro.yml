@@ -425,22 +425,12 @@ jobs:
             adb wait-for-device
             adb devices -l
 
+                    export PATH="$PATH:$HOME/.maestro/bin"
             echo "=== Instalando APKs ==="
-            APK_DIRS=(
-              "./app/apks/1001"
-              "./app/apks/cometa"
-              "./app/apks/catarinense"
-              "./app/apks/wemobi"
-            )
-
-            for apk_dir in "${APK_DIRS[@]}"; do
-              if compgen -G "$apk_dir/*.apk" > /dev/null; then
-                echo "📦 Instalando APKs de $apk_dir..."
-                adb install-multiple -r "$apk_dir"/*.apk
-              else
-                echo "⚠️ Nenhum APK encontrado em $apk_dir"
-              fi
-            done
+            adb install-multiple ./app/apks/cometa/*.apk || true
+            adb install-multiple ./app/apks/1001/*.apk || true
+            adb install-multiple ./app/apks/catarinense/*.apk || true
+            adb install-multiple ./app/apks/wemobi/*.apk || true
 
             mkdir -p "$RESULTS_DIR"
 
