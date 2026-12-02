@@ -11,18 +11,16 @@ appId: br.com.viacaocometa.cometaapp
 - hideKeyboard
 - tapOn: "Entrar"
 - waitForAnimationToEnd
-- assertVisible:
-    id: "origin"
+- extendedWaitUntil:
+    visible: "Origem"
+    timeout: 10000
 - extendedWaitUntil:
     visible: "Comprar passagens"
     timeout: 10000
 - extendedWaitUntil:
     visible: "Destino"
     timeout: 10000
-- tapOn:
-    id: "origin"
-- tapOn:
-    point: 4%,43%
+- tapOn: "Origem"
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Origem"
