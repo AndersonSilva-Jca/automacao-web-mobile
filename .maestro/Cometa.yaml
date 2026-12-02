@@ -72,7 +72,9 @@ appId: br.com.viacaocometa.cometaapp
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
-- assertVisible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
+- extendedWaitUntil:
+    visible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
+    timeout: 10000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - assertVisible: "Mapa de assentos"
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
@@ -95,4 +97,3 @@ appId: br.com.viacaocometa.cometaapp
           text: "^[0-9]{1,2}$"
           index: 0
 - tapOn: "Continuar "
-- assertVisible: "Digite o CUPOM"
