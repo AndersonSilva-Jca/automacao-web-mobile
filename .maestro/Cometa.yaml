@@ -15,8 +15,6 @@ appId: br.com.viacaocometa.cometaapp
     id: "origin"
 - assertVisible: "Comprar passagens"
 - assertVisible: "Destino"
-# - assertVisible:
-#     id: "inputCalendarContainer"
 - tapOn:
     id: "origin"
 - tapOn:
@@ -40,7 +38,6 @@ appId: br.com.viacaocometa.cometaapp
 - assertVisible: "Data"
 - assertVisible:
     id: "calendarComponentContainer"
-# - tapOn: "1[1-9]|2[0-9]|30"
 - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
 - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
 - assertVisible:
@@ -64,7 +61,6 @@ appId: br.com.viacaocometa.cometaapp
           enabled: true
           optional: true
       - waitForAnimationToEnd
-      # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
       - runFlow:
           when:
             visible: "Aten\u00e7\u00e3o!"
@@ -73,19 +69,12 @@ appId: br.com.viacaocometa.cometaapp
                 text: "Ok, entendi!"
                 optional: true
             - waitForAnimationToEnd
-# 3. Continua o fluxo normalmente (ex: tela de seleção de assentos)
-
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
-# - tapOn: "01/01/0001"
-# - eraseText
-# - inputText: "14/11/1987"
 - tapOn: "Avan\u00e7ar"
 - assertVisible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - assertVisible: "Mapa de assentos"
-# Sorteia um índice alto o bastante pra cobrir tanto o mapa pequeno (cama, ~4 assentos)
-# quanto o grande (executivo, ~28+ assentos)
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
 - runFlow:
     when:
@@ -102,8 +91,6 @@ appId: br.com.viacaocometa.cometaapp
         text: "^[0-9]{1,2}$"
         index: ${output.indiceSorteado}
     commands:
-      # O palpite estourou o total de assentos deste mapa (ex: mapa de cama, só 4) --
-      # cai num índice que com certeza existe, já que o mapa de assentos está na tela
       - tapOn:
           text: "^[0-9]{1,2}$"
           index: 0
