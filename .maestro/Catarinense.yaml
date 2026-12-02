@@ -15,8 +15,6 @@ appId: br.com.catarinense.catarinenseapp
     id: "origin"
 - assertVisible: "Comprar passagens"
 - assertVisible: "Destino"
-# - assertVisible:
-    # id: "inputCalendarContainer"
 - tapOn:
     id: "origin"
 - tapOn:
@@ -29,9 +27,7 @@ appId: br.com.catarinense.catarinenseapp
 - extendedWaitUntil:
     visible: "Balne\u00e1rio Cambori\u00fa - Terminal Rodovi\u00e1rio (SC), Terminal Rodovi\u00e1rio"
     timeout: 10000
-
 - doubleTapOn: "Balne\u00e1rio Cambori\u00fa - Terminal Rodovi\u00e1rio (SC), Terminal Rodovi\u00e1rio"
-
 - tapOn:
     id: "locationSearch"
 - inputText: "Curitiba (PR)"
@@ -39,7 +35,6 @@ appId: br.com.catarinense.catarinenseapp
     visible: "Curitiba (PR), Terminal Rodovi\u00e1rio"
     timeout: 10000
 - doubleTapOn: "Curitiba (PR), Terminal Rodovi\u00e1rio"
-
 - assertVisible: "Data"
 - assertVisible:
     id: "calendarComponentContainer"
@@ -66,7 +61,6 @@ appId: br.com.catarinense.catarinenseapp
           enabled: true
           optional: true
       - waitForAnimationToEnd
-      # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
       - runFlow:
           when:
             visible: "Aten\u00e7\u00e3o!"
@@ -81,8 +75,6 @@ appId: br.com.catarinense.catarinenseapp
 - assertVisible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - assertVisible: "Mapa de assentos"
-# Sorteia um índice alto o bastante pra cobrir tanto o mapa pequeno (cama, ~4 assentos)
-# quanto o grande (executivo, ~28+ assentos)
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
 - runFlow:
     when:
@@ -99,8 +91,6 @@ appId: br.com.catarinense.catarinenseapp
         text: "^[0-9]{1,2}$"
         index: ${output.indiceSorteado}
     commands:
-      # O palpite estourou o total de assentos deste mapa (ex: mapa de cama, só 4) --
-      # cai num índice que com certeza existe, já que o mapa de assentos está na tela
       - tapOn:
           text: "^[0-9]{1,2}$"
           index: 0
