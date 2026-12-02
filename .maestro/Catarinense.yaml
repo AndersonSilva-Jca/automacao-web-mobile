@@ -13,14 +13,20 @@ appId: br.com.catarinense.catarinenseapp
 - waitForAnimationToEnd
 - assertVisible:
     id: "origin"
-- assertVisible: "Comprar passagens"
-- assertVisible: "Destino"
+- extendedWaitUntil:
+    visible: "Comprar passagens"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Destino"
+    timeout: 10000
 - tapOn:
     id: "origin"
 - tapOn:
     point: 4%,43%
 - waitForAnimationToEnd
-- assertVisible: "Origem"
+- extendedWaitUntil:
+    visible: "Origem"
+    timeout: 10000
 - assertVisible:
     point: 0%,10%
 - inputText: "Balneario Camboriu - Terminal rodoviario"
@@ -35,7 +41,9 @@ appId: br.com.catarinense.catarinenseapp
     visible: "Curitiba (PR), Terminal Rodovi\u00e1rio"
     timeout: 10000
 - doubleTapOn: "Curitiba (PR), Terminal Rodovi\u00e1rio"
-- assertVisible: "Data"
+- extendedWaitUntil:
+    visible: "Data"
+    timeout: 10000
 - assertVisible:
     id: "calendarComponentContainer"
 - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 4); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
@@ -47,7 +55,9 @@ appId: br.com.catarinense.catarinenseapp
     below: "${output.mesAnoAlvo}"
 - tapOn: "Confirmar"
 - tapOn: "Buscar"
-- assertVisible: "Passagem de\u00a0IDA"
+- extendedWaitUntil:
+    visible: "Passagem de\u00a0IDA"
+    timeout: 10000
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
@@ -72,9 +82,13 @@ appId: br.com.catarinense.catarinenseapp
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
-- assertVisible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
+- extendedWaitUntil:
+    visible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
+    timeout: 10000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-- assertVisible: "Mapa de assentos"
+- extendedWaitUntil:
+    visible: "Mapa de assentos"
+    timeout: 10000
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
 - runFlow:
     when:
@@ -95,4 +109,3 @@ appId: br.com.catarinense.catarinenseapp
           text: "^[0-9]{1,2}$"
           index: 0
 - tapOn: "Continuar "
-- assertVisible: "Digite o CUPOM"

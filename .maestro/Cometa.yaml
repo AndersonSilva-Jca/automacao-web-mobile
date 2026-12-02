@@ -29,11 +29,11 @@ appId: br.com.viacaocometa.cometaapp
     timeout: 10000
 - assertVisible:
     point: 0%,10%
-- inputText: "Campinas (SP)"
+- inputText: "Rio de Janeiro (Novo Rio)"
 - extendedWaitUntil:
-    visible: "Campinas (SP), Terminal Rodovi\u00e1rio"
+    visible: "Rio de Janeiro (Novo Rio) (RJ), Terminal Rodovi\u00e1rio"
     timeout: 10000
-- doubleTapOn: "Campinas (SP), Terminal Rodovi\u00e1rio"
+- doubleTapOn: "Rio de Janeiro (Novo Rio) (RJ), Terminal Rodovi\u00e1rio"
 - tapOn:
     id: "locationSearch"
 - inputText: "Sao Paulo (Rod. Tiete)"
