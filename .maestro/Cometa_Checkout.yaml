@@ -53,7 +53,7 @@ appId: br.com.viacaocometa.cometaapp
 - assertVisible: "Passagem de\u00a0IDA"
 - repeat:
     while:
-      notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
+      notVisible: "Adicione um passageiro salvo"
     commands:
       - swipe:
           start: "50%,75%"
@@ -63,14 +63,16 @@ appId: br.com.viacaocometa.cometaapp
           text: "Comprar"
           enabled: true
           optional: true
-- runFlow:
-    when:
-      visible: "Aten\u00e7\u00e3o!"
-    commands:
-      - tapOn:
-          text: "Ok, entendi!"
-          optional: true
       - waitForAnimationToEnd
+      # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
+      - runFlow:
+          when:
+            visible: "Aten\u00e7\u00e3o!"
+          commands:
+            - tapOn:
+                text: "Ok, entendi!"
+                optional: true
+            - waitForAnimationToEnd
 # 3. Continua o fluxo normalmente (ex: tela de seleção de assentos)
 
 - tapOn: "Adicione um passageiro salvo"

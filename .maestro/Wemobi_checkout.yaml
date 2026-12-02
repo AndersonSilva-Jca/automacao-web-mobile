@@ -18,7 +18,7 @@
 - inputText: '${LOGIN2}'
 - tapOn: "Digite sua senha"
 - inputText: '${SENHA2}'
-# - hideKeyboard
+- hideKeyboard
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Continuar"
@@ -63,7 +63,7 @@
 - waitForAnimationToEnd
 - repeat:
     while:
-      notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
+      notVisible: "Adicione um passageiro salvo"
     commands:
       - swipe:
           start: "50%,75%"
@@ -73,9 +73,17 @@
           text: "Comprar"
           enabled: true
           optional: true
-- extendedWaitUntil:
-    visible: "Adicione um passageiro salvo"
-    timeout: 10000
+      - waitForAnimationToEnd
+      # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
+      - runFlow:
+          when:
+            visible: "Aten\u00e7\u00e3o!"
+          commands:
+            - tapOn:
+                text: "Ok, entendi!"
+                optional: true
+            - waitForAnimationToEnd
+
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
@@ -87,16 +95,3 @@
 - tapOn: "Assento aleat\u00f3rio"
 - tapOn: "Pr\u00f3ximo passo"
 - assertVisible: "Digite o CUPOM"
-
-# - repeat:
-#     while:
-#       notVisible: "Adicione um passageiro salvo" # Troque por um texto exclusivo da próxima tela
-#     commands:
-#       - swipe:
-#           start: "50%,75%"
-#           end: "50%,30%"
-#           duration: 400
-#       - tapOn:
-#           text: "Comprar"
-#           enabled: true
-#           optional: true
