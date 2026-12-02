@@ -418,32 +418,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
           script: |
-            set -e
-            export PATH="$PATH:$HOME/.maestro/bin:/usr/local/lib/android/sdk/platform-tools"
-
-            echo "=== Validando conexão ADB com o device ==="
-            adb wait-for-device
-            adb devices -l
-
-                    export PATH="$PATH:$HOME/.maestro/bin"
+            export PATH="$PATH:$HOME/.maestro/bin"
             echo "=== Instalando APKs ==="
             adb install-multiple ./app/apks/cometa/*.apk || true
             adb install-multiple ./app/apks/1001/*.apk || true
             adb install-multiple ./app/apks/catarinense/*.apk || true
             adb install-multiple ./app/apks/wemobi/*.apk || true
 
-            mkdir -p "$RESULTS_DIR"
+            mkdir -p $RESULTS_DIR
 
-             echo "=== Executando Maestro com gravação de vídeo/prints ==="
-            maestro test .maestro/1001_checkout.yaml -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
-            # 1001_checkout.yaml
-              # -e LOGIN="$LOGIN" \
-              # -e SENHA="$SENHA" \
-              # -e LOGIN2="$LOGIN2" \
-              # -e SENHA2="$SENHA2" \
-              # --format junit \
-              # --output "$RESULTS_DIR/output.xml" \
-              # --test-output-dir "$RESULTS_DIR"
+            echo "=== Executando Maestro com gravação de vídeo/prints ==="
+            maestro test .maestro/cometa_checkout.yaml -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output $RESULTS_DIR/output.xml --test-output-dir $RESULTS_DIR
 
       - name: Coletar Evidências (Screenshots e Logs)
         if: always()
