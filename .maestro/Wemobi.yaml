@@ -91,7 +91,7 @@
             - tapOn:
                 text: "Ok, entendi!"
                 optional: true
-            - waitForAnimationToEnds
+            - waitForAnimationToEnd
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - scrollUntilVisible:
