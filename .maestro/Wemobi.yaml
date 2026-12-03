@@ -91,12 +91,16 @@
             - tapOn:
                 text: "Ok, entendi!"
                 optional: true
-            - waitForAnimationToEnd
-
+            - waitForAnimationToEnds
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
-- tapOn: "Avan\u00e7ar"
-
+- scrollUntilVisible:
+    element: "Avançar"
+    direction: DOWN
+    timeout: 10000
+    speed: 40
+    visibilityPercentage: 100
+- tapOn: "Avançar"
 - extendedWaitUntil:
     visible: "Escolha o seu assento"
     timeout: 10000
