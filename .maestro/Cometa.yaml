@@ -87,7 +87,36 @@ appId: br.com.viacaocometa.cometaapp
 - extendedWaitUntil:
     visible: "Mapa de assentos"
     timeout: 10000
-- evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
+
+- evalScript: ${output.assentoEncontrado = false}
+
+# Rola o mapa até achar ao menos 1 assento livre (número de 1 ou 2 dígitos)
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        text: "^[0-9]{1,2}$"
+    commands:
+      - swipe:
+          start: "50%, 75%"
+          end: "50%, 30%"
+          duration: 600
+      - waitForAnimationToEnd
+
+# Se encontrou pelo menos uma poltrona livre após rolar, marca como true
+- runFlow:
+    when:
+      visible:
+        text: "^[0-9]{1,2}$"
+    commands:
+      - evalScript: ${output.assentoEncontrado = true}
+
+# Se não encontrou nenhum assento livre, falha o teste explicitamente (sem falso positivo)
+- assertTrue: ${output.assentoEncontrado}
+
+# Seleciona uma poltrona livre entre as visíveis
+- evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 12)}
+
 - runFlow:
     when:
       visible:
@@ -97,6 +126,7 @@ appId: br.com.viacaocometa.cometaapp
       - tapOn:
           text: "^[0-9]{1,2}$"
           index: ${output.indiceSorteado}
+
 - runFlow:
     when:
       notVisible:
@@ -106,4 +136,5 @@ appId: br.com.viacaocometa.cometaapp
       - tapOn:
           text: "^[0-9]{1,2}$"
           index: 0
+
 - tapOn: "Continuar "
