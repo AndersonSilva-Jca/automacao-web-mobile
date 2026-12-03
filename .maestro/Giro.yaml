@@ -1,0 +1,8 @@
+appId: com.everymind.clubegiro
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Entrar"
+    timeout: 10000
+- tapOn: "Entrar"
