@@ -3,7 +3,23 @@ appId: com.everymind.clubegiro
 - launchApp:
     clearState: true
 - waitForAnimationToEnd
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Entrar"
-    timeout: 20000
+    timeout: 130000
 - tapOn: "Entrar"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 10000
+- tapOn: "Email"
+- inputText: "qa.monitor@odptech.com.br"
+- extendedWaitUntil:
+    visible: "Senha"
+    timeout: 10000
+- tapOn: "Senha"
+- inputText: "odptech26"
+- hideKeyboard
+- tapOn: "ACESSAR"
