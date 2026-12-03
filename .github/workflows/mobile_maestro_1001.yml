@@ -616,7 +616,7 @@ jobs:
           server_port: 465
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "✅[TESTE MOBILE MAESTRO] Wemobi/UTP - Monit. Cont."
+          subject: "✅[TESTE MOBILE MAESTRO] 1001 - Monit. Cont."
           to: anderson.ssantos@jcatlm.com.br
           from: "Monitoramento Contínuo"
           html_body: |
@@ -664,7 +664,7 @@ jobs:
           server_port: 465
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "🚨[TESTE ALERTA MOBILE MAESTRO] Wemobi/UTP - Monit. Cont"
+          subject: "🚨[TESTE ALERTA MOBILE MAESTRO] 1001 - Monit. Cont"
           to: anderson.ssantos@jcatlm.com.br
           from: "Monitoramento Contínuo"
           attachments: results/*.png
