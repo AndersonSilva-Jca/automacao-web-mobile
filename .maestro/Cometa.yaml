@@ -2,15 +2,18 @@ appId: br.com.viacaocometa.cometaapp
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Digite seu CPF ou E-mail"
+    timeout: 10000
 - runFlow:
     when:
-      visible: "Pixel Launcher isn't responding|isn't responding"
+      visible: "Pixel Launcher isn't responding"
     commands:
       - tapOn:
           text: "Wait"
           optional: true
       - waitForAnimationToEnd
-- waitForAnimationToEnd
 - tapOn: "Digite seu CPF ou E-mail"
 - inputText: "${LOGIN2}"
 - tapOn:
