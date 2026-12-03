@@ -2,6 +2,14 @@ appId: br.com.catarinense.catarinenseapp
 ---
 - launchApp:
     clearState: true
+- runFlow:
+    when:
+      visible: "Pixel Launcher isn't responding|isn't responding"
+    commands:
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - waitForAnimationToEnd    
 - waitForAnimationToEnd
 - tapOn: "Digite seu CPF ou E-mail"
 - inputText: "${LOGIN2}"
