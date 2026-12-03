@@ -5,6 +5,14 @@
 - waitForAnimationToEnd
 - runFlow:
     when:
+      visible: "Bem-vindo \u00e0 wemobi!"
+    commands:
+      - tapOn:
+          text: "Bem-vindo \u00e0 wemobi!"
+          optional: true
+      - waitForAnimationToEnd
+- runFlow:
+    when:
       visible: "Pular"
     commands:
       - tapOn:
@@ -75,6 +83,7 @@
           enabled: true
           optional: true
       - waitForAnimationToEnd
+      # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
       - runFlow:
           when:
             visible: "Aten\u00e7\u00e3o!"
@@ -83,30 +92,26 @@
                 text: "Ok, entendi!"
                 optional: true
             - waitForAnimationToEnd
+
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
+
 - extendedWaitUntil:
     visible: "Escolha o seu assento"
     timeout: 10000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-- evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
-- runFlow:
-    when:
-      visible:
-        text: "^[0-9]{1,2}$"
-        index: ${output.indiceSorteado}
-    commands:
-      - tapOn:
-          text: "^[0-9]{1,2}$"
-          index: ${output.indiceSorteado}
-- runFlow:
-    when:
-      notVisible:
-        text: "^[0-9]{1,2}$"
-        index: ${output.indiceSorteado}
-    commands:
-      - tapOn:
-          text: "^[0-9]{1,2}$"
-          index: 0
+- extendedWaitUntil:
+    visible: "Assento aleat\u00f3rio, Deixe que n\u00f3s escolhemos um assento para voc\u00ea, sem custo adicional."
+    timeout: 10000
+- tapOn: "Assento aleat\u00f3rio, Deixe que n\u00f3s escolhemos um assento para voc\u00ea, sem custo adicional."
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Assento aleat\u00f3rio"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Pr\u00f3ximo passo"
+    timeout: 10000
+- tapOn: "Pr\u00f3ximo passo"
+- waitForAnimationToEnd
 - tapOn: "Continuar "
