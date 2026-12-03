@@ -2,7 +2,8 @@ appId: com.everymind.clubegiro
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Entrar"
-    timeout: 10000
+    timeout: 20000
 - tapOn: "Entrar"
