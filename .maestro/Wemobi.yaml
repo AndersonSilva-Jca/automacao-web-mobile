@@ -118,4 +118,3 @@
     timeout: 10000
 - tapOn: "Pr\u00f3ximo passo"
 - waitForAnimationToEnd
-- tapOn: "Continuar "
