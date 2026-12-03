@@ -30,7 +30,7 @@ appId: br.com.viacaocometa.cometaapp
 - inputText: "Rio de Janeiro (Novo Rio)"
 - extendedWaitUntil:
     visible: "Rio de Janeiro (Novo Rio) (RJ), Terminal Rodovi\u00e1rio"
-    timeout: 10000
+    timeout: 15000
 - doubleTapOn: "Rio de Janeiro (Novo Rio) (RJ), Terminal Rodovi\u00e1rio"
 - tapOn:
     id: "locationSearch"

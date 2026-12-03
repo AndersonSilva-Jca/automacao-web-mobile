@@ -11,17 +11,22 @@ appId: br.com.autoviacao1001.autoviacao1001app
 - hideKeyboard
 - tapOn: "Entrar"
 - waitForAnimationToEnd
-- assertVisible:
-    id: "origin"
+- extendedWaitUntil:
+    visible: "Origem"
+    timeout: 10000
 - extendedWaitUntil:
     visible: "Comprar passagens"
     timeout: 10000
-- tapOn:
-    id: "origin"
+- extendedWaitUntil:
+    visible: "Destino"
+    timeout: 10000
+- tapOn: "Origem"
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Origem"
     timeout: 10000
+- assertVisible:
+    point: 0%,10%
 - inputText: "Campos dos Goy. (S.Estrada)"
 - extendedWaitUntil:
     visible: "Campos dos Goy. (S.Estrada) (RJ), Terminal Rodovi\u00e1rio"
@@ -105,91 +110,3 @@ appId: br.com.autoviacao1001.autoviacao1001app
           text: "^[0-9]{1,2}$"
           index: 0
 - tapOn: "Continuar "
-# - extendedWaitUntil:
-#     visible: "Data"
-#     timeout: 10000
-# - assertVisible: "Data"
-# - extendedWaitUntil:
-#     visible:
-#       id: "calendarComponentContainer"
-#     timeout: 10000
-# # - tapOn: "1[1-9]|2[0-9]|30"
-# - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 2); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
-
-# - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
-# - extendedWaitUntil:
-#     visible:
-#       id: "calendarComponentContainer"
-#     timeout: 10000
-# - tapOn:
-#     text: "^${output.diaAlvo}$"
-#     below: "${output.mesAnoAlvo}"
-
-# - tapOn: "Confirmar"
-
-# - tapOn: "Buscar"
-# - extendedWaitUntil:
-#     visible: "Passagem de\u00a0IDA"
-#     timeout: 15000
-# - waitForAnimationToEnd
-# - repeat:
-#     while:
-#       notVisible: "Adicione um passageiro salvo"
-#     commands:
-#       - swipe:
-#           start: "50%,75%"
-#           end: "50%,30%"
-#           duration: 400
-#       - tapOn:
-#           text: "Comprar"
-#           enabled: true
-#           optional: true
-#       - waitForAnimationToEnd
-#       # Verifica condicionalmente dentro do loop se o modal de madrugada apareceu
-#       - runFlow:
-#           when:
-#             visible: "Aten\u00e7\u00e3o!"
-#           commands:
-#             - tapOn:
-#                 text: "Ok, entendi!"
-#                 optional: true
-#             - waitForAnimationToEnd
-
-
-# - tapOn: "Adicione um passageiro salvo"
-# - tapOn: "Anderson Silva dos Santos"
-# # - tapOn: "01/01/0001"
-# # - eraseText
-# # - inputText: "14/11/1987"
-# - tapOn: "Avan\u00e7ar"
-
-# - assertVisible: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-# - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-
-# # Sorteia um índice alto o bastante pra cobrir tanto o mapa pequeno (cama, ~4 assentos)
-# # quanto o grande (executivo, ~28+ assentos)
-# - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 30)}
-
-# - runFlow:
-#     when:
-#       visible:
-#         text: "^[0-9]{1,2}$"
-#         index: ${output.indiceSorteado}
-#     commands:
-#       - tapOn:
-#           text: "^[0-9]{1,2}$"
-#           index: ${output.indiceSorteado}
-
-# - runFlow:
-#     when:
-#       notVisible:
-#         text: "^[0-9]{1,2}$"
-#         index: ${output.indiceSorteado}
-#     commands:
-#       # O palpite estourou o total de assentos deste mapa (ex: mapa de cama, só 4) --
-#       # cai num índice que com certeza existe, já que o mapa de assentos está na tela
-#       - tapOn:
-#           text: "^[0-9]{1,2}$"
-#           index: 0
-# - tapOn: "Continuar "
-# - assertVisible: "Digite o CUPOM"
