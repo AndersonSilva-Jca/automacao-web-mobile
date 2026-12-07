@@ -35,11 +35,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Instalar Maestro CLI
+          
+      - name: Instalar Maestro CLI (Última versão)
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
+          # Adiciona o diretório binário ao PATH, se necessário
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+          # Verifica a versão instalada para depuração
+          maestro --version
+
+      # - name: Instalar Maestro CLI
+      #   run: |
+      #     curl -Ls "https://get.maestro.mobile.dev" | bash
+      #     echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
       - name: Preparar Ambiente KVM e Limpar Locks de AVD
         run: |
