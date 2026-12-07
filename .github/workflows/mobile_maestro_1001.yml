@@ -582,9 +582,13 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           R2_PUBLIC_URL: ${{ env.R2_PUBLIC_URL }}
+          R2_BUCKET: ${{ env.R2_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RESULTS_DIR: ${{ env.RESULTS_DIR }}
         run: |
-          npm install xml2js
+          npm install --no-save xml2js aws-sdk
           node scripts/enviar-resultados-appscript-maestro.js
 
       - name: Upload dos Artefatos de Evidência (Prints e Vídeos)
