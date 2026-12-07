@@ -35,13 +35,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          
-      - name: Instalar Maestro CLI (Última versão)
+
+      - name: Instalar Maestro CLI
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
-          # Adiciona o diretório binário ao PATH, se necessário
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
-          # Verifica a versão instalada para depuração
+          export PATH="$HOME/.maestro/bin:$PATH"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           maestro --version
 
       # - name: Instalar Maestro CLI
