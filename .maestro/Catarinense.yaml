@@ -64,7 +64,7 @@ appId: br.com.catarinense.catarinenseapp
 - tapOn:
     text: "^${output.diaAlvo}$"
     below: "${output.mesAnoAlvo}"
-- tapOn: "Buscar"
+- tapOn: "Confirmar"
 - waitForAnimationToEnd
 
 - evalScript: ${output.tentativasBusca = 0}
