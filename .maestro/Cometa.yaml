@@ -62,7 +62,6 @@ appId: br.com.viacaocometa.cometaapp
 - tapOn:
     text: "^${output.diaAlvo}$"
     below: "${output.mesAnoAlvo}"
-- tapOn: "Confirmar"
 - tapOn: "Buscar"
 - waitForAnimationToEnd
 

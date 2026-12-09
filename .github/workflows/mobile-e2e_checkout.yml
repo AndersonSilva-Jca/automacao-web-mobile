@@ -494,23 +494,28 @@ jobs:
               passed += app_passed
               failed += app_failed
 
-              png_rels = sorted([
-                  os.path.relpath(p, app_dir).replace(os.sep, "/")
-                  for p in glob.glob(os.path.join(app_dir, "**", "*.png"), recursive=True)
-                  if os.path.isfile(p)
-              ])
-              imgs_html = "".join([
-                  f"<div style='margin:10px 0'><p><strong>{html.escape(os.path.basename(r))}</strong></p>"
-                  f"<a href='./{app_slug}/{urllib.parse.quote(r, safe='/')}' target='_blank'>"
-                  f"<img src='./{app_slug}/{urllib.parse.quote(r, safe='/')}' style='max-width:300px;border:1px solid #ccc;border-radius:6px'/></a></div>"
-                  for r in png_rels
-              ])
+                            # Só lista/anexa print quando essa marca teve falha -- em run de sucesso
+              # não faz sentido mostrar evidência nenhuma.
+              if app_failed > 0:
+                  png_rels = sorted([
+                      os.path.relpath(p, app_dir).replace(os.sep, "/")
+                      for p in glob.glob(os.path.join(app_dir, "**", "*.png"), recursive=True)
+                      if os.path.isfile(p)
+                  ])
+                  imgs_html = "".join([
+                      f"<div style='margin:10px 0'><p><strong>{html.escape(os.path.basename(r))}</strong></p>"
+                      f"<a href='./{app_slug}/{urllib.parse.quote(r, safe='/')}' target='_blank'>"
+                      f"<img src='./{app_slug}/{urllib.parse.quote(r, safe='/')}' style='max-width:300px;border:1px solid #ccc;border-radius:6px'/></a></div>"
+                      for r in png_rels
+                  ]) or "<p>Nenhuma imagem anexada.</p>"
+              else:
+                  imgs_html = ""
 
               sections_html.append(f"""
                 <h3>{html.escape(label)} — {app_passed} passou / {app_failed} falhou</h3>
                 <table><thead><tr><th>Status</th><th>Fluxo</th><th>Duração</th><th>Detalhes</th></tr></thead>
                 <tbody>{''.join(rows) if rows else '<tr><td colspan=4>Sem dados</td></tr>'}</tbody></table>
-                {imgs_html if imgs_html else '<p>Nenhuma imagem anexada.</p>'}
+                {imgs_html}
               """)
 
           total = passed + failed + skipped
