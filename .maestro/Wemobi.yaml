@@ -82,19 +82,14 @@
 - waitForAnimationToEnd
 # --- ESTRATÉGIA PARA PARAR NO ERRO ---
 # Verifica se a mensagem de erro está visível. O ponto de exclamação no final do texto é crucial.
+# --- ESTRATÉGIA PARA PARAR NO ERRO ---
+# Verifica se a mensagem de erro está visível. O ponto de exclamação no final do texto é crucial.
 - runFlow:
     when:
       visible: "Não existe serviço para o trecho e/ou data selecionados."
     commands:
-      - evalScript: ${output.erroServico = "true"}
-      - stopFlow
-
-# Garante que se o erro apareceu, o fluxo parou.
-- runFlow:
-    when:
-      visible: ${output.erroServico == "true"}
-    commands:
-      - stopFlow
+      - evalScript: |
+          throw new Error("❌ Teste interrompido: Não existe serviço para o trecho e/ou data selecionados (rota/data sorteada sem oferta disponível).");
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
