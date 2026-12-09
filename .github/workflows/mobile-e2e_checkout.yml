@@ -290,7 +290,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 1   # mantém serial -- ver observação sobre conflito de sessão
+      max-parallel: 4   # mantém serial -- ver observação sobre conflito de sessão
       matrix:
         include:
           - app: wemobi
