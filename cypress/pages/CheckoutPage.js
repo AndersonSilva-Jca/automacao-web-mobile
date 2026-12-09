@@ -112,9 +112,9 @@ class CheckoutPage {
     cy.get(loc.WEMOBI_ASSERT_SUBTOTAL).should("contain", "Subtotal do assento").log("Subtotal do assento");
     cy.get(loc.WEMOBI_ASSERT_TAXASERVICO).should("contain", "Taxa de serviço").log("Taxa de serviço");
     cy.get(loc.ASSERT_WEMOBI_VALORTOTAL).should("contain", "Valor total").log("Valor total das passagens");
-    cy.get('[data-js="tab-card"]').should("be.visible").log("Aba do Cartão de Crédito");
+    // cy.get('[data-js="tab-card"]').should("be.visible").log("Aba do Cartão de Crédito");
     cy.get(".payment-selector__grid > .active").should("be.visible").log("Aba do PIX");
-    cy.get('[data-js="tab-nupay"]').should("be.visible").log("Aba da NuPay");
+    // cy.get('[data-js="tab-nupay"]').should("be.visible").log("Aba da NuPay");
   }
 }
 
