@@ -67,9 +67,50 @@ appId: br.com.autoviacao1001.autoviacao1001app
     below: "${output.mesAnoAlvo}"
 - tapOn: "Confirmar"
 - tapOn: "Buscar"
+- waitForAnimationToEnd
+
+- evalScript: ${output.tentativasBusca = 0}
+
+# "Não existe serviço..." é falso positivo (rota/data sem oferta naquele dia) --
+# sorteia outra data e busca de novo, até 5 tentativas, antes de desistir de vez.
+- repeat:
+    while:
+      visible: "Não existe serviço para o trecho e/ou data selecionados."
+    commands:
+      - evalScript: ${output.tentativasBusca = output.tentativasBusca + 1}
+
+      - runFlow:
+          when:
+            true: ${output.tentativasBusca > 5}
+          commands:
+            - evalScript: |
+                throw new Error("❌ Teste interrompido: nenhuma data com serviço disponível após 5 tentativas de busca.");
+
+      # Reabre o seletor de data tocando no campo que mostra a data atual (dd/mm/aaaa)
+      - tapOn:
+          text: "\\d{2}/\\d{2}/\\d{4}"
+      - extendedWaitUntil:
+          visible:
+            id: "calendarComponentContainer"
+          timeout: 10000
+
+      - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 6) + output.tentativasBusca; var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
+      - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
+
+      - tapOn:
+          text: "^${output.diaAlvo}$"
+          below: "${output.mesAnoAlvo}"
+      - tapOn: "Confirmar"
+      - tapOn: "Buscar"
+      - waitForAnimationToEnd
+
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
     timeout: 10000
+# - tapOn: "Buscar"
+# - extendedWaitUntil:
+#     visible: "Passagem de\u00a0IDA"
+#     timeout: 10000
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
