@@ -274,7 +274,7 @@
 #           echo "❌ ${{ matrix.label }} finalizado com falha (failed=${{ steps.metrics.outputs.failed }})."
 #           exit 1
 
-name: Mobile Maestro E2E
+name: Mobile Maestro E2E APPS
 
 on:
   workflow_dispatch:
