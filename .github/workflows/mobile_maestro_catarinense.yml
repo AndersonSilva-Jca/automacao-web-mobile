@@ -357,7 +357,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: maestro-e2e-serial-${{ github.ref }}
   cancel-in-progress: false
 
 env:
