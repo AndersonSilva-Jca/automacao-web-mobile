@@ -14,6 +14,7 @@ env:
 
 jobs:
   maestro-mobile-tests:
+    name: "Maestro Mobile — ${{ matrix.label }}"
     runs-on: ubuntu-latest
     permissions:
       contents: read
