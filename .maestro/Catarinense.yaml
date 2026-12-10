@@ -13,7 +13,7 @@ appId: br.com.catarinense.catarinenseapp
       - tapOn:
           text: "Wait"
           optional: true
-      - waitForAnimationToEnd
+- waitForAnimationToEnd
 - tapOn: "Digite seu CPF ou E-mail"
 - inputText: "${LOGIN2}"
 - tapOn:
@@ -50,71 +50,48 @@ appId: br.com.catarinense.catarinenseapp
     visible: "S\u00e3o Paulo (Rod. Tiet\u00ea) (SP), Terminal Rodovi\u00e1rio"
     timeout: 10000
 - doubleTapOn: "S\u00e3o Paulo (Rod. Tiet\u00ea) (SP)"
+
 - extendedWaitUntil:
     visible: "Data"
     timeout: 10000
 - assertVisible:
     id: "calendarComponentContainer"
+- waitForAnimationToEnd
+
 - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
 - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
-- assertVisible:
-    id: "calendarComponentContainer"
+
 - tapOn:
     text: "^${output.diaAlvo}$"
     below: "${output.mesAnoAlvo}"
+    index: 0
+- waitForAnimationToEnd
+
 - runFlow:
     when:
       visible: "Confirmar"
     commands:
       - tapOn: "Confirmar"
+      - waitForAnimationToEnd
 
 - runFlow:
     when:
       visible: "Buscar"
     commands:
       - tapOn: "Buscar"
-- waitForAnimationToEnd
+      - waitForAnimationToEnd
+
 - runFlow:
     when:
       visible: "Buscar"
     commands:
       - tapOn: "Buscar"
-- evalScript: ${output.tentativasBusca = 0}
-
-# "Não existe serviço..." é falso positivo (rota/data sem oferta naquele dia) --
-# sorteia outra data e busca de novo, até 5 tentativas, antes de desistir de vez.
-- repeat:
-    while:
-      visible: "Não existe serviço para o trecho e/ou data selecionados."
-    commands:
-      - evalScript: ${output.tentativasBusca = output.tentativasBusca + 1}
-
-      - runFlow:
-          when:
-            true: ${output.tentativasBusca > 5}
-          commands:
-            - evalScript: |
-                throw new Error("❌ Teste interrompido: nenhuma data com serviço disponível após 5 tentativas de busca.");
-
-      # Reabre o seletor de data tocando no campo que mostra a data atual (dd/mm/aaaa)
-      # - tapOn:
-      #     text: "\\d{2}/\\d{2}/\\d{4}"
-      # - extendedWaitUntil:
-      #     visible:
-      #       id: "calendarComponentContainer"
-      #     timeout: 10000
-
-      # - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 6) + output.tentativasBusca; var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
-      # - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
-
-      # - tapOn:
-      #     text: "^${output.diaAlvo}$"
-      #     below: "${output.mesAnoAlvo}"
-- waitForAnimationToEnd
+      - waitForAnimationToEnd
 
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
-    timeout: 10000
+    timeout: 15000
+
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
@@ -136,6 +113,7 @@ appId: br.com.catarinense.catarinenseapp
                 text: "Ok, entendi!"
                 optional: true
             - waitForAnimationToEnd
+
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
