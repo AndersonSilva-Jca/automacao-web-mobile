@@ -22,18 +22,16 @@ appId: br.com.catarinense.catarinenseapp
 - hideKeyboard
 - tapOn: "Entrar"
 - waitForAnimationToEnd
-- assertVisible:
-    id: "origin"
+- extendedWaitUntil:
+    visible: "Origem"
+    timeout: 10000
 - extendedWaitUntil:
     visible: "Comprar passagens"
     timeout: 10000
 - extendedWaitUntil:
     visible: "Destino"
     timeout: 10000
-- tapOn:
-    id: "origin"
-- tapOn:
-    point: 4%,43%
+- tapOn: "Origem"
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Origem"
@@ -57,16 +55,30 @@ appId: br.com.catarinense.catarinenseapp
     timeout: 10000
 - assertVisible:
     id: "calendarComponentContainer"
-- evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 4); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
+- evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
 - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
 - assertVisible:
     id: "calendarComponentContainer"
 - tapOn:
     text: "^${output.diaAlvo}$"
     below: "${output.mesAnoAlvo}"
-- tapOn: "Buscar"
-- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Confirmar"
+    commands:
+      - tapOn: "Confirmar"
 
+- runFlow:
+    when:
+      visible: "Buscar"
+    commands:
+      - tapOn: "Buscar"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Buscar"
+    commands:
+      - tapOn: "Buscar"
 - evalScript: ${output.tentativasBusca = 0}
 
 # "Não existe serviço..." é falso positivo (rota/data sem oferta naquele dia) --
@@ -98,18 +110,11 @@ appId: br.com.catarinense.catarinenseapp
       - tapOn:
           text: "^${output.diaAlvo}$"
           below: "${output.mesAnoAlvo}"
-      - tapOn: "Confirmar"
-      - tapOn: "Buscar"
-      - waitForAnimationToEnd
+- waitForAnimationToEnd
 
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
     timeout: 10000
-# - tapOn: "Confirmar"
-# - tapOn: "Buscar"
-# - extendedWaitUntil:
-#     visible: "Passagem de\u00a0IDA"
-#     timeout: 10000
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
