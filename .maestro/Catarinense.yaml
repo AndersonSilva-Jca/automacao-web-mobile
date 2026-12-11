@@ -140,7 +140,7 @@ appId: br.com.catarinense.catarinenseapp
           duration: 600
       - waitForAnimationToEnd
 
-# Se encontrou pelo menos uma poltrona livre após rolar, marca como true
+# Verifica se algum assento livre ficou visível
 - runFlow:
     when:
       visible:
@@ -148,8 +148,14 @@ appId: br.com.catarinense.catarinenseapp
     commands:
       - evalScript: ${output.assentoEncontrado = true}
 
-# Se não encontrou nenhum assento livre, falha o teste explicitamente (sem falso positivo)
-- assertTrue: ${output.assentoEncontrado}
+# Interrompe o teste com mensagem clara de indisponibilidade no mapa de assentos
+- runFlow:
+    when:
+      true: ${output.assentoEncontrado == false}
+    commands:
+      - evalScript: |
+          console.log("⚠️ FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
+          throw new Error("FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
 
 # Seleciona uma poltrona livre entre as visíveis
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 12)}
