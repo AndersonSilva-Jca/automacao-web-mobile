@@ -5,18 +5,18 @@
 - waitForAnimationToEnd
 - runFlow:
     when:
-      visible: "Bem-vindo \u00e0 wemobi!"
-    commands:
-      - tapOn:
-          text: "Bem-vindo \u00e0 wemobi!"
-          optional: true
-      - waitForAnimationToEnd
-- runFlow:
-    when:
       visible: "Pixel Launcher isn't responding"
     commands:
       - tapOn:
           text: "Wait"
+          optional: true
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Bem-vindo \u00e0 wemobi!"
+    commands:
+      - tapOn:
+          text: "Bem-vindo \u00e0 wemobi!"
           optional: true
       - waitForAnimationToEnd
 - runFlow:

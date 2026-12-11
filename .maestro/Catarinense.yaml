@@ -3,9 +3,6 @@ appId: br.com.catarinense.catarinenseapp
 - launchApp:
     clearState: true
 - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible: "Digite seu CPF ou E-mail"
-    timeout: 10000
 - runFlow:
     when:
       visible: "Pixel Launcher isn't responding"
@@ -14,6 +11,9 @@ appId: br.com.catarinense.catarinenseapp
           text: "Wait"
           optional: true
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Digite seu CPF ou E-mail"
+    timeout: 10000
 - tapOn: "Digite seu CPF ou E-mail"
 - inputText: "${LOGIN2}"
 - tapOn:
