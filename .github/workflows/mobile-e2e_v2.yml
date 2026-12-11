@@ -1,5 +1,4 @@
-name: Mobile Maestro E2E APPS
-
+name: Mobile Maestro E2E V1
 on:
   workflow_dispatch:
 
