@@ -1,0 +1,325 @@
+name: Mobile Maestro E2E V2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  maestro-mobile-tests:
+    name: "Maestro Mobile — ${{ matrix.label }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      max-parallel: 2   # mantém serial -- ver observação sobre conflito de sessão
+      matrix:
+        include:
+          - app: wemobi
+            label: Wemobi
+            apk_dir: wemobi
+            flow: Wemobi.yaml
+          - app: "1001"
+            label: "1001"
+            apk_dir: "1001"
+            flow: 1001.yaml
+  
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar Maestro CLI
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+
+      - name: Preparar Ambiente KVM e Limpar Locks de AVD
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm || true
+          else
+            echo "⚠️ /dev/kvm não encontrado; emulador usará fallback de software."
+          fi
+          rm -rf "$HOME/.android/avd/"*.avd/*.lock "$HOME/.android/avd/"*.avd/*.qcow2 2>/dev/null || true
+
+      - name: Run Tests with Android Emulator & Maestro
+        id: run_tests
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LOGIN: ${{ secrets.LOGIN }}
+          SENHA: ${{ secrets.SENHA }}
+          LOGIN2: ${{ secrets.LOGIN2 }}
+          SENHA2: ${{ secrets.SENHA2 }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot -no-metrics -memory 3072
+          script: |
+            export PATH="$PATH:$HOME/.maestro/bin"
+            echo "=== Instalando APKs ==="
+            adb install-multiple ./app/apks/1001/*.apk || true
+            adb install-multiple ./app/apks/wemobi/*.apk || true
+
+            mkdir -p results
+            echo "=== Executando Maestro (${{ matrix.flow }}) ==="
+            maestro test ".maestro/${{ matrix.flow }}" -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" --format junit --output results/output.xml --test-output-dir results
+
+      - name: Coletar Evidências (Screenshots e Logs)
+        if: always()
+        run: |
+          mkdir -p results
+          find "$HOME/.maestro" -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp -f {} results/ \; 2>/dev/null || true
+          find results -mindepth 2 -type f \( -name "*.png" -o -name "*.mp4" -o -name "*.log" \) -exec cp -f {} results/ \; 2>/dev/null || true
+
+      - name: Limpar APKs do Workspace para liberar espaço
+        if: always()
+        run: rm -rf app/apks/
+
+      - name: Salvar Status da Execução
+        if: always()
+        run: |
+          mkdir -p status
+          echo "${{ steps.run_tests.outcome }}" > "status/maestro_outcome_${{ matrix.app }}.txt"
+
+      - name: Organizar Resultados para Upload (isolado por marca)
+        if: always()
+        run: |
+          mkdir -p "upload/${{ matrix.app }}"
+          cp -r results/. "upload/${{ matrix.app }}/" 2>/dev/null || true
+          # "etiqueta" com o nome de exibição da marca, pra o job de deploy não precisar adivinhar
+          echo "(APP) ${{ matrix.label }}" > "upload/${{ matrix.app }}/.marca_label"
+
+      - name: Upload de Artefatos de Resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results-${{ github.run_id }}-${{ matrix.app }}
+          path: |
+            upload/
+            status/
+
+  deploy-r2-cloudflare:
+    needs: maestro-mobile-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    concurrency:
+      group: maestro-deploy-r2-cloudflare
+      cancel-in-progress: false
+
+    env:
+      R2_BUCKET: maestro-report
+      R2_PUBLIC_URL: "https://pub-a4cb7123a80e4b17bcd832b985e805a6.r2.dev"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Obter Data e Hora Atual (Brasília)
+        run: |
+          echo "DATA_ALERTA=$(TZ='America/Sao_Paulo' date +'%d/%m/%Y')" >> "$GITHUB_ENV"
+          echo "HORA_ALERTA=$(TZ='America/Sao_Paulo' date +'%H:%M:%S')" >> "$GITHUB_ENV"
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar Dependências do Node
+        run: npm install --no-save xml2js
+
+      - name: Baixar Todos os Artefatos
+        uses: actions/download-artifact@v4
+        with:
+          pattern: maestro-results-*
+          path: .
+          merge-multiple: true
+
+      - name: Consolidar Status Geral
+        run: |
+          if grep -q "failure" status/*.txt; then
+            echo "MAESTRO_OUTCOME=failure" >> $GITHUB_ENV
+          else
+            echo "MAESTRO_OUTCOME=success" >> $GITHUB_ENV
+          fi
+
+      - name: Mesclar Relatórios JUnit e Gerar Relatório HTML Único
+        id: metrics
+        shell: python
+        run: |
+          import os, glob, html, urllib.parse
+          import xml.etree.ElementTree as ET
+          from datetime import datetime
+          import zoneinfo
+
+          passed, failed, skipped = 0, 0, 0
+          sections_html = []
+          errors_list = []
+
+          app_dirs = sorted(d for d in glob.glob("upload/*") if os.path.isdir(d))
+
+          for app_dir in app_dirs:
+              app_slug = os.path.basename(app_dir)
+              label_file = os.path.join(app_dir, ".marca_label")
+              label = open(label_file, encoding="utf-8").read().strip() if os.path.exists(label_file) else f"(APP) {app_slug}"
+
+              output_file = os.path.join(app_dir, "output.xml")
+              rows = []
+              app_passed = app_failed = 0
+
+              if os.path.exists(output_file) and os.path.getsize(output_file) > 0:
+                  try:
+                      root = ET.parse(output_file).getroot()
+                      for tc in root.findall(".//testcase"):
+                          name = tc.get("name", "Unknown Flow")
+                          time_sec = tc.get("time", "0")
+                          failure = tc.find("failure")
+                          if failure is None:
+                              failure = tc.find("error")
+                          if failure is None:
+                              app_passed += 1
+                              rows.append(f"<tr><td>✅ PASS</td><td>{html.escape(name)}</td><td>{time_sec}s</td><td>-</td></tr>")
+                          else:
+                              app_failed += 1
+                              err_msg = (failure.text or failure.get("message") or "Falha sem detalhes").replace("\n"," ").strip()
+                              errors_list.append(f"<li><strong>{html.escape(label)} — {html.escape(name)}:</strong> {html.escape(err_msg)}</li>")
+                              rows.append(f"<tr style='background:#ffebee'><td>❌ FAIL</td><td>{html.escape(name)}</td><td>{time_sec}s</td><td>{html.escape(err_msg)}</td></tr>")
+                  except Exception as e:
+                      app_failed = 1
+                      errors_list.append(f"<li>{html.escape(label)} — Erro ao processar XML: {html.escape(str(e))}</li>")
+              else:
+                  app_failed = 1
+                  errors_list.append(f"<li>{html.escape(label)} — output.xml não foi gerado (possível falha na criação/inicialização do device).</li>")
+
+              passed += app_passed
+              failed += app_failed
+
+                            # Só lista/anexa print quando essa marca teve falha -- em run de sucesso
+              # não faz sentido mostrar evidência nenhuma.
+              if app_failed > 0:
+                  png_rels = sorted([
+                      os.path.relpath(p, app_dir).replace(os.sep, "/")
+                      for p in glob.glob(os.path.join(app_dir, "**", "*.png"), recursive=True)
+                      if os.path.isfile(p)
+                  ])
+                  imgs_html = "".join([
+                      f"<div style='margin:10px 0'><p><strong>{html.escape(os.path.basename(r))}</strong></p>"
+                      f"<a href='./{app_slug}/{urllib.parse.quote(r, safe='/')}' target='_blank'>"
+                      f"<img src='./{app_slug}/{urllib.parse.quote(r, safe='/')}' style='max-width:300px;border:1px solid #ccc;border-radius:6px'/></a></div>"
+                      for r in png_rels
+                  ]) or "<p>Nenhuma imagem anexada.</p>"
+              else:
+                  imgs_html = ""
+
+              sections_html.append(f"""
+                <h3>{html.escape(label)} — {app_passed} passou / {app_failed} falhou</h3>
+                <table><thead><tr><th>Status</th><th>Fluxo</th><th>Duração</th><th>Detalhes</th></tr></thead>
+                <tbody>{''.join(rows) if rows else '<tr><td colspan=4>Sem dados</td></tr>'}</tbody></table>
+                {imgs_html}
+              """)
+
+          total = passed + failed + skipped
+          error_details = "".join(errors_list) if errors_list else "Nenhuma falha crítica registrada."
+          status_str = "Monitoramento Finalizado com Sucesso" if failed == 0 and total > 0 else "FALHOU ❌"
+          status_raw = "success" if failed == 0 and total > 0 else "failure"
+          now_str = datetime.now(zoneinfo.ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y às %H:%M")
+
+          os.makedirs("upload", exist_ok=True)
+          with open("upload/index.html", "w", encoding="utf-8") as rep:
+              rep.write(f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+              <title>Relatório Maestro - Run #{os.environ.get('GITHUB_RUN_NUMBER')}</title>
+              <style>body{{font-family:Arial,sans-serif;padding:24px;background:#f6f8fa}}table{{width:100%;border-collapse:collapse;background:#fff;margin-bottom:10px}}th,td{{padding:8px;border:1px solid #ddd;text-align:left}}th{{background:#24292f;color:#fff}}</style></head>
+              <body><h2>Relatório de Execução Maestro — Run #{os.environ.get('GITHUB_RUN_NUMBER')} ({now_str})</h2>
+              <p><strong>Passed:</strong> {passed} | <strong>Failed:</strong> {failed} | <strong>Total:</strong> {total}</p>
+              {''.join(sections_html)}</body></html>""")
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f"passed={passed}\nfailed={failed}\nskipped={skipped}\ntotal={total}\n")
+              f.write(f"status={status_str}\nstatus_raw={status_raw}\ndatetime={now_str}\n")
+              f.write(f"errors={error_details}\n")
+
+      - name: Deploy do Relatório para Cloudflare R2
+        if: always()
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          aws s3 sync upload/ "s3://${{ env.R2_BUCKET }}/reports/maestro-run-${{ github.run_number }}" \
+            --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
+
+      - name: Enviar resultados para o Dashboard (Apps Script)
+        if: always()
+        timeout-minutes: 5
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          R2_PUBLIC_URL: ${{ env.R2_PUBLIC_URL }}
+        run: node scripts/enviar-resultados-appscript-maestro.js
+
+      - name: GitHub Summary
+        if: always()
+        run: |
+          REPORT_URL="${{ env.R2_PUBLIC_URL }}/reports/maestro-run-${{ github.run_number }}/index.html"
+          echo "## ${{ steps.metrics.outputs.status }} — Run #${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "| Passed | Failed | Total |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| ${{ steps.metrics.outputs.passed }} | ${{ steps.metrics.outputs.failed }} | ${{ steps.metrics.outputs.total }} |" >> $GITHUB_STEP_SUMMARY
+          echo "🔗 [Ver Relatório Completo]($REPORT_URL)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Enviar E-mail de Sucesso ✅
+        if: env.MAESTRO_OUTCOME == 'success'
+        uses: dawidd6/action-send-mail@v4
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "✅[MOBILE MAESTRO] Monit. Cont."
+          to: anderson.ssantos@jcatlm.com.br
+          from: "Monitoramento Contínuo"
+          html_body: |
+            <!DOCTYPE html><html lang="pt-BR"><body>
+            <h2>${{ steps.metrics.outputs.status }}</h2>
+            <p>Run #${{ github.run_number }} · ${{ steps.metrics.outputs.datetime }}</p>
+            <p>Passed: ${{ steps.metrics.outputs.passed }} | Failed: ${{ steps.metrics.outputs.failed }} | Total: ${{ steps.metrics.outputs.total }}</p>
+            <a href="${{ env.R2_PUBLIC_URL }}/reports/maestro-run-${{ github.run_number }}/index.html">📄 Ver Relatório Consolidado</a>
+            </body></html>
+
+      - name: Enviar E-mail de Falha 🚨
+        if: env.MAESTRO_OUTCOME == 'failure'
+        uses: dawidd6/action-send-mail@v4
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "🚨[ALERTA MOBILE MAESTRO] Monit. Cont."
+          to: anderson.ssantos@jcatlm.com.br
+          from: "Monitoramento Contínuo"
+          html_body: |
+            <!DOCTYPE html><html lang="pt-BR"><body>
+            <h2>🚨 ${{ steps.metrics.outputs.status }}</h2>
+            <p>Run #${{ github.run_number }} · ${{ steps.metrics.outputs.datetime }}</p>
+            <ul>${{ steps.metrics.outputs.errors }}</ul>
+            <a href="${{ env.R2_PUBLIC_URL }}/reports/maestro-run-${{ github.run_number }}/index.html">📄 Analisar Relatório de Erro</a>
+            </body></html>
