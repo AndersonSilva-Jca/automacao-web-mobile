@@ -40,9 +40,9 @@ appId: br.com.autoviacao1001.autoviacao1001app
     point: 0%,10%
 - inputText: "Rio de Janeiro (Todos)"
 - extendedWaitUntil:
-    visible: "Rio de Janeiro (Todos) (RJ), Terminal Rodovi\u00e1rio"
-    timeout: 15000
-- doubleTapOn: "Rio de Janeiro (Todos) (RJ), Terminal Rodovi\u00e1rio"
+    visible: "Rio de Janeiro (Todos) (RJ), Localidade de Grupo"
+    timeout: 10000
+- doubleTapOn: "Rio de Janeiro (Todos) (RJ), Localidade de Grupo"
 - tapOn:
     id: "locationSearch"
 - inputText: "Sao Paulo (Todos)"
