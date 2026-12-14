@@ -19,7 +19,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - app: wemobi
@@ -30,6 +30,15 @@ jobs:
             label: "1001"
             apk_dirs: "1001 wemobi"
             flow: 1001.yaml
+
+          - app: cometa
+            label: Cometa
+            apk_dirs: "cometa"
+            flow: Cometa.yaml
+          - app: catarinense
+            label: Catarinense
+            apk_dirs: "catarinense"
+            flow: Catarinense.yaml
 
     steps:
       - name: Checkout
