@@ -8,57 +8,57 @@ class LoginPage {
 
   preencherUsuarioCometa() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login);
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   PreencherSenhaCometa() {
     cy.env(["senha"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha);
     });
   }
   preencherUsuario1001() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login);
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   PreencherSenha1001() {
     cy.env(["senha"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha);
     });
   }
   preencherUsuarioExpSul() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login);
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   PreencherSenhaExpSul() {
     cy.env(["senha"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha);
     });
   }
   preencherUsuarioRR() {
     cy.env(["login2"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login2);
+      cy.preencherCampo(loc.USUARIO, env.login2);
     });
   }
 
   PreencherSenhaRR() {
     cy.env(["senha2"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha2, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha2);
     });
   }
   preencherUsuarioCatarinense() {
     cy.env(["login2"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login2);
+      cy.preencherCampo(loc.USUARIO, env.login2);
     });
   }
 
   PreencherSenhaCatarinense() {
     cy.env(["senha2"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha2, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha2);
     });
   }
 
@@ -77,14 +77,14 @@ class LoginPage {
 
   odpPreencherUsuario() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login);
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   odpPreencherSenha() {
     cy.env(["senha"]).then((env) => {
       // cy.get(loc.SENHA).type("151681651681", { log: false });
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha);
     });
   }
 
@@ -109,13 +109,13 @@ class LoginPage {
 
   giroPreencherUsuario() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).should("be.visible").type(env.login, { delay: 50 });
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   giroPreencherSenha() {
     cy.env(["senha1"]).then((env) => {
-      cy.get(loc.SENHA).should("be.visible").type(env.senha1, { log: false }, { delay: 100 });
+      cy.preencherCampo(loc.SENHA, env.senha1);
     });
   }
 
@@ -132,7 +132,7 @@ class LoginPage {
         cy.wait(5000);
         cy.task("buscarCodigo2FAGmail").then((codigo2FA) => {
           expect(codigo2FA).to.not.be.null;
-          cy.get(loc.GIRO_INPUT_2FA).focus().clear({ force: true }).type(codigo2FA, { force: true, delay: 80 });
+          cy.preencherCampo(loc.GIRO_INPUT_2FA, codigo2FA);
           cy.get(loc.GIRO_BOTAO_MODAL_2FA).should("not.be.disabled").click();
         });
       } else {
@@ -154,13 +154,13 @@ class LoginPage {
 
   wemobiPreencherUsuario() {
     cy.env(["login"]).then((env) => {
-      cy.get(loc.USUARIO).type(env.login);
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   wemobiPreencherSenha() {
     cy.env(["senha"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+      cy.preencherCampo(loc.SENHA, env.senha);
     });
   }
 

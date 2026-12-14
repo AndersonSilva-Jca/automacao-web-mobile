@@ -2390,3 +2390,22 @@ Cypress.Commands.add("selecionarTopRotasRapidoRibeirao", () => {
     }
   });
 });
+
+// Preenche um campo sem simular teclado. Evita o erro
+// "Cannot read properties of undefined (reading 'KeyboardEvent')", que acontece
+// quando o site recria o <input> enquanto o Cypress digita letra por letra.
+Cypress.Commands.add("preencherCampo", (seletor, texto) => {
+  cy.get(seletor, { timeout: 30000 })
+    .should("be.visible")
+    .and("not.be.disabled")
+    .then(($el) => {
+      const el = $el[0];
+      const win = el.ownerDocument.defaultView;
+      const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, "value").set;
+      el.focus();
+      setter.call(el, texto);
+      el.dispatchEvent(new win.Event("input", { bubbles: true }));
+      el.dispatchEvent(new win.Event("change", { bubbles: true }));
+    });
+  cy.get(seletor).should("have.value", texto);
+});
