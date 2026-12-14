@@ -1625,15 +1625,15 @@ Cypress.Commands.add("selecionarPassagemAleatoria1", () => {
         const estaQuebrado = textoPrecoLabel.includes("$price");
 
         // 4. Validação da Empresa / Operadora (Ignora a Cometa)
-        const $imgEmpresa = $oferta.find('.managed-by img[data-js="imgCompany"]');
-        const altEmpresa = ($imgEmpresa.attr("alt") || "").toLowerCase();
-        const srcEmpresa = ($imgEmpresa.attr("src") || "").toLowerCase();
+        // const $imgEmpresa = $oferta.find('.managed-by img[data-js="imgCompany"]');
+        // const altEmpresa = ($imgEmpresa.attr("alt") || "").toLowerCase();
+        // const srcEmpresa = ($imgEmpresa.attr("src") || "").toLowerCase();
 
         // Verifica se a passagem é operada pela Cometa
-        const eCometa = altEmpresa.includes("cometa") || srcEmpresa.includes("cometa");
+        // const eCometa = altEmpresa.includes("cometa") || srcEmpresa.includes("cometa");
 
         // Retorna TRUE apenas se NÃO for Cometa
-        return !textoClasse.includes("CAMA") && temBotaoAtivo && !estaQuebrado && !eCometa;
+        return !textoClasse.includes("CAMA") && temBotaoAtivo && !estaQuebrado;
       });
 
       const total = ofertasValidas.length;
