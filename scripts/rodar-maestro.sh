@@ -23,6 +23,7 @@ shift
 APK_DIRS=("$@")
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+export ANDROID_SDK_ROOT="$SDK"
 export PATH="$PATH:$HOME/.maestro/bin:$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator"
 
 AVD_NAME="maestro-ci"
@@ -39,6 +40,7 @@ INFRA_RE="DeviceServerDied|device offline|device '[^']*' not found|StatusRuntime
 RESULTS_DIR="results"
 LOG="$RESULTS_DIR/maestro.log"
 EMU_PID=""
+DEV_ATUAL=1
 
 log() { echo "[$(TZ=America/Sao_Paulo date +%H:%M:%S)] $*"; }
 
@@ -79,27 +81,34 @@ iniciar_emulador() {
   EMU_PID=$!
 }
 
+mostrar_log_emulador() {
+  echo "--- últimas linhas do log do emulador (dev$DEV_ATUAL) ---"
+  tail -n 60 "$RESULTS_DIR/emulator-dev$DEV_ATUAL.log" 2>/dev/null || echo "(sem log)"
+  echo "--- fim do log do emulador ---"
+}
+
+# Não usa adb wait-for-device (bloqueia e não percebe se o emulador morreu).
+# Confere a cada 5s: processo do emulador vivo + device listado + sys.boot_completed=1.
 esperar_boot() {
   local inicio agora boot
   inicio=$(date +%s)
 
-  if ! timeout 120 adb wait-for-device; then
-    log "adb não reconheceu o emulador"
-    return 1
-  fi
-
   while true; do
     if ! processo_vivo "$EMU_PID"; then
-      log "processo do emulador morreu durante o boot"
+      log "⚡ processo do emulador morreu antes de concluir o boot"
+      mostrar_log_emulador
       return 1
     fi
-    boot=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-    if [ "$boot" = "1" ]; then
-      return 0
+    if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*device"; then
+      boot=$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+      if [ "$boot" = "1" ]; then
+        return 0
+      fi
     fi
     agora=$(date +%s)
     if [ $((agora - inicio)) -gt "$BOOT_TIMEOUT" ]; then
-      log "emulador não concluiu o boot em ${BOOT_TIMEOUT}s"
+      log "⚡ emulador não concluiu o boot em ${BOOT_TIMEOUT}s"
+      mostrar_log_emulador
       return 1
     fi
     sleep 5
@@ -170,10 +179,14 @@ executar_teste() {
 
 trap 'matar_emulador; apagar_avd' EXIT
 
+log "Pré-checagem: emulator=$(command -v emulator || echo NAO_ENCONTRADO) | adb=$(command -v adb || echo NAO_ENCONTRADO) | avdmanager=$(command -v avdmanager || echo NAO_ENCONTRADO)"
+[ -e /dev/kvm ] && log "KVM disponível" || log "⚠️ /dev/kvm ausente — emulador x86_64 pode não subir"
+
 RESULTADO=""
 RC=1
 
 for DEV in $(seq 1 "$MAX_DEVICES"); do
+  DEV_ATUAL=$DEV
   log "=== Device tentativa $DEV/$MAX_DEVICES — $FLOW ==="
 
   matar_emulador
