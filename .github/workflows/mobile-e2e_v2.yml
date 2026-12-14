@@ -407,15 +407,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot -no-metrics -memory 3072
           script: |
             export PATH="$PATH:$HOME/.maestro/bin"
+            bash scripts/rodar-maestro.sh "${{ matrix.flow }}" ${{ matrix.apk_dirs }}
 
             echo "=== Aguardando emulador ficar pronto ==="
             adb wait-for-device
             adb shell 'while [ "$(getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
 
-            echo "=== Instalando APK(s) de ${{ matrix.label }} ==="
-            for d in ${{ matrix.apk_dirs }}; do
-              adb install-multiple -r ./app/apks/$d/*.apk || true
-            done
+                        echo "=== Instalando APK(s) de ${{ matrix.label }} ==="
+            for d in ${{ matrix.apk_dirs }}; do adb install-multiple -r ./app/apks/$d/*.apk || true; done
 
             MAX_TENTATIVAS=2
             for TENTATIVA in $(seq 1 $MAX_TENTATIVAS); do
