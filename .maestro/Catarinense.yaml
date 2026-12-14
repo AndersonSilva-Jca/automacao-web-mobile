@@ -88,6 +88,40 @@ appId: br.com.catarinense.catarinenseapp
       - tapOn: "Buscar"
       - waitForAnimationToEnd
 
+# Falso positivo: "Não existe serviço para o trecho e/ou data selecionados".
+# Troca a data e busca de novo (até 3 vezes). Só falha se nenhuma data tiver serviço.
+- repeat:
+    times: 3
+    while:
+      visible: "Não existe serviço para o trecho e/ou data selecionados"
+    commands:
+      - evalScript: ${output.diaRetry = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); var offset = Math.floor(Math.random() * 5); return String(Math.min(hoje.getDate() + offset, diasNoMes)); })()}
+      - tapOn:
+          text: "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "^${output.diaRetry}$"
+          below: "${output.mesAnoAlvo}"
+          index: 0
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Confirmar"
+          commands:
+            - tapOn: "Confirmar"
+            - waitForAnimationToEnd
+      - tapOn: "Buscar"
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+- runFlow:
+    when:
+      visible: "Não existe serviço para o trecho e/ou data selecionados"
+    commands:
+      - evalScript: |
+          console.log("⚠️ Sem serviço em 3 datas tentadas para o trecho escolhido.");
+          throw new Error("Sem serviço em 3 datas tentadas para o trecho escolhido (Não existe serviço para o trecho e/ou data selecionados).");
+
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
     timeout: 15000
