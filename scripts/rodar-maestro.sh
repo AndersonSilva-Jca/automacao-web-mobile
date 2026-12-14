@@ -24,6 +24,8 @@ APK_DIRS=("$@")
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 export ANDROID_SDK_ROOT="$SDK"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$PATH:$HOME/.maestro/bin:$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator"
 
 AVD_NAME="maestro-ci"
@@ -66,12 +68,21 @@ matar_emulador() {
 
 apagar_avd() {
   avdmanager delete avd -n "$AVD_NAME" >/dev/null 2>&1 || true
-  rm -rf "$HOME/.android/avd/$AVD_NAME.avd" "$HOME/.android/avd/$AVD_NAME.ini"
+  rm -rf "$ANDROID_AVD_HOME/$AVD_NAME.avd" "$ANDROID_AVD_HOME/$AVD_NAME.ini"
 }
 
+# Confirma que o AVD existe em disco; sem isso o emulador morre com "Unknown AVD name".
 criar_avd() {
   echo "no" | avdmanager create avd --force -n "$AVD_NAME" \
-    -k "$AVD_IMAGE" -d "$AVD_DEVICE" >/dev/null
+    -k "$AVD_IMAGE" -d "$AVD_DEVICE"
+  local rc=$?
+  if [ "$rc" -ne 0 ] || [ ! -f "$ANDROID_AVD_HOME/$AVD_NAME.ini" ]; then
+    log "⚡ avdmanager não criou o AVD (rc=$rc). Conteúdo de $ANDROID_AVD_HOME:"
+    ls -la "$ANDROID_AVD_HOME" || true
+    avdmanager list avd || true
+    return 1
+  fi
+  log "AVD criado: $ANDROID_AVD_HOME/$AVD_NAME.ini"
 }
 
 iniciar_emulador() {
