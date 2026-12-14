@@ -6,6 +6,11 @@ const xml2js = require("xml2js");
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 const RUN_ID = process.env.GITHUB_RUN_ID || `local_${Date.now()}`;
 const RUN_NUMBER = process.env.GITHUB_RUN_NUMBER || "0";
+const REPORT_FOLDER = process.env.REPORT_FOLDER; // ex: mobile-wemobi-1001-123456789
+if (!REPORT_FOLDER) {
+  console.error("❌ REPORT_FOLDER não definida. Abortando para não misturar relatórios.");
+  process.exit(1);
+}
 const BRANCH = process.env.GITHUB_REF_NAME || "main";
 const R2_PUBLIC_URL = (process.env.R2_PUBLIC_URL || "").replace(/\/$/, "");
 
@@ -88,7 +93,7 @@ async function processarMarca(appSlug, appDir) {
   else if (parsed.testsuite) suites = [].concat(parsed.testsuite);
 
   const screenshots = listarScreenshotsLocal(appDir);
-  const baseUrlR2 = `${R2_PUBLIC_URL}/reports/maestro-run-${RUN_NUMBER}/${appSlug}`;
+  const baseUrlR2 = `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/${appSlug}`;
 
   let total = 0,
     passou = 0,
@@ -114,7 +119,7 @@ async function processarMarca(appSlug, appDir) {
 
       const print = encontrarScreenshotParaTeste(nomeTeste, screenshots);
       const caminho = print ? print.relPath.split("/").map(encodeURIComponent).join("/") : "";
-      const urlAnexo = caminho ? `${baseUrlR2}/${caminho}` : `${R2_PUBLIC_URL}/reports/maestro-run-${RUN_NUMBER}/index.html`;
+      const urlAnexo = caminho ? `${baseUrlR2}/${caminho}` : `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html`;
 
       falhas.push({
         nome_teste: `${label} - ${nomeTeste}`,
@@ -136,7 +141,7 @@ async function processarMarca(appSlug, appDir) {
     total_falhou: falhou,
     duracao_seg: duracao || 30,
     branch: BRANCH,
-    url_mochawesome: falhou > 0 ? `${R2_PUBLIC_URL}/reports/maestro-run-${RUN_NUMBER}/index.html` : "",
+    url_mochawesome: falhou > 0 ? `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html` : "",
     falhas,
   };
 
