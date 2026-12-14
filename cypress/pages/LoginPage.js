@@ -84,7 +84,7 @@ class LoginPage {
   odpPreencherSenha() {
     cy.env(["senha"]).then((env) => {
       // cy.get(loc.SENHA).type("151681651681", { log: false });
-      cy.preencherCampo(loc.SENHA, env.senha);
+      cy.get(loc.SENHA).type(env.senha, { log: false });
     });
   }
 
@@ -115,7 +115,7 @@ class LoginPage {
 
   giroPreencherSenha() {
     cy.env(["senha1"]).then((env) => {
-      cy.preencherCampo(loc.SENHA, env.senha1);
+      cy.get(loc.SENHA).type(env.senha1, { log: false });
     });
   }
 
