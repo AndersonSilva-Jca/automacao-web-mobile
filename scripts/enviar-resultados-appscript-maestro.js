@@ -5,14 +5,14 @@ const xml2js = require("xml2js");
 
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 const RUN_ID = process.env.GITHUB_RUN_ID || `local_${Date.now()}`;
-const RUN_NUMBER = process.env.GITHUB_RUN_NUMBER || "0";
-const REPORT_FOLDER = process.env.REPORT_FOLDER; // ex: mobile-wemobi-1001-123456789
+const REPORT_FOLDER = process.env.REPORT_FOLDER;
+const BRANCH = process.env.GITHUB_REF_NAME || "main";
+const R2_PUBLIC_URL = (process.env.R2_PUBLIC_URL || "").replace(/\/$/, "");
+
 if (!REPORT_FOLDER) {
   console.error("❌ REPORT_FOLDER não definida. Abortando para não misturar relatórios.");
   process.exit(1);
 }
-const BRANCH = process.env.GITHUB_REF_NAME || "main";
-const R2_PUBLIC_URL = (process.env.R2_PUBLIC_URL || "").replace(/\/$/, "");
 
 function enviarParaAppsScript(payload) {
   return new Promise((resolve, reject) => {
@@ -37,7 +37,7 @@ function enviarParaAppsScript(payload) {
   });
 }
 
-function listarScreenshotsLocal(dir) {
+function listarScreenshots(dir) {
   if (!fs.existsSync(dir)) return [];
   const resultados = [];
   function percorrer(atual) {
@@ -57,44 +57,78 @@ function listarScreenshotsLocal(dir) {
   return resultados.sort((a, b) => b.mtime - a.mtime);
 }
 
-function encontrarScreenshotParaTeste(nomeTeste, screenshots) {
+function encontrarPrint(nomeTeste, screenshots) {
   if (!screenshots.length) return null;
-  const nomeNorm = nomeTeste.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return (
-    screenshots.find(
-      (s) =>
-        s.relPath
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "")
-          .includes(nomeNorm) ||
-        s.name
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "")
-          .includes(nomeNorm),
-    ) || screenshots[0]
-  );
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const alvo = norm(nomeTeste);
+  return screenshots.find((s) => norm(s.relPath).includes(alvo) || norm(s.name).includes(alvo)) || screenshots[0];
+}
+
+function montarPayload(label, total, passou, falhou, duracao, falhas) {
+  return {
+    run_id: `${RUN_ID}`,
+    marca: label,
+    plataforma: "mobile",
+    data_hora: new Date().toISOString(),
+    total_testes: total,
+    total_passou: passou,
+    total_falhou: falhou,
+    duracao_seg: duracao,
+    branch: BRANCH,
+    url_mochawesome: falhou > 0 ? `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html` : "",
+    falhas,
+  };
+}
+
+async function enviar(label, payload) {
+  try {
+    const resposta = await enviarParaAppsScript(payload);
+    console.log(`${payload.total_falhou > 0 ? "⚠️" : "✅"} [${label}] enviado (passou:${payload.total_passou} falhou:${payload.total_falhou}) ->`, resposta);
+  } catch (err) {
+    console.error(`❌ [${label}] falhou ao enviar:`, err.message);
+  }
+}
+
+// Usado quando não existe XML válido: o device caiu antes de o teste terminar.
+// Sem isso, a marca sumia do dashboard e a falha não contava.
+function payloadInfra(label, motivo) {
+  const link = `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html`;
+  return montarPayload(label, 1, 0, 1, 0, [
+    {
+      nome_teste: `${label} - execução`,
+      mensagem_erro: `⚡ INFRA: ${motivo}`,
+      url_print_tentativa1: link,
+      url_print_tentativa2: "",
+      url_print_tentativa3: "",
+    },
+  ]);
 }
 
 async function processarMarca(appSlug, appDir) {
-  const labelFile = path.join(appDir, ".marca_label");
+  const labelFile = path.join(appDir, "marca_label.txt");
   const label = fs.existsSync(labelFile) ? fs.readFileSync(labelFile, "utf-8").trim() : `(APP) ${appSlug}`;
-
   const outputXml = path.join(appDir, "output.xml");
+  const baseUrl = `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/${appSlug}`;
+
   if (!fs.existsSync(outputXml)) {
-    console.error(`⚠️ [${label}] output.xml não encontrado, pulando.`);
+    await enviar(label, payloadInfra(label, "output.xml não foi gerado (device caiu antes de concluir o teste)"));
     return;
   }
 
-  const parser = new xml2js.Parser();
-  const parsed = await parser.parseStringPromise(fs.readFileSync(outputXml, "utf-8"));
+  let parsed;
+  try {
+    const parser = new xml2js.Parser();
+    parsed = await parser.parseStringPromise(fs.readFileSync(outputXml, "utf-8"));
+  } catch (err) {
+    await enviar(label, payloadInfra(label, `output.xml corrompido (${err.message})`));
+    return;
+  }
 
   let suites = [];
   if (parsed.testsuites?.testsuite) suites = [].concat(parsed.testsuites.testsuite);
   else if (parsed.testsuite) suites = [].concat(parsed.testsuite);
 
-  const screenshots = listarScreenshotsLocal(appDir);
-  const baseUrlR2 = `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/${appSlug}`;
-
+  const screenshots = listarScreenshots(appDir);
   let total = 0,
     passou = 0,
     falhou = 0,
@@ -102,8 +136,7 @@ async function processarMarca(appSlug, appDir) {
   const falhas = [];
 
   for (const suite of suites) {
-    const testcases = suite.testcase ? [].concat(suite.testcase) : [];
-    for (const tc of testcases) {
+    for (const tc of [].concat(suite.testcase || [])) {
       const nomeTeste = tc.$?.name || suite.$?.name || "Maestro Flow";
       total += 1;
       duracao += Math.round(parseFloat(tc.$?.time || "0"));
@@ -115,15 +148,15 @@ async function processarMarca(appSlug, appDir) {
       }
       falhou += 1;
       const failItem = Array.isArray(failureNode) ? failureNode[0] : failureNode;
-      const msgBruta = (typeof failItem === "string" ? failItem : failItem._ || failItem.$?.message) || "Falha na execução do fluxo Maestro";
+      const msg = (typeof failItem === "string" ? failItem : failItem._ || failItem.$?.message) || "Falha na execução do fluxo Maestro";
 
-      const print = encontrarScreenshotParaTeste(nomeTeste, screenshots);
+      const print = encontrarPrint(nomeTeste, screenshots);
       const caminho = print ? print.relPath.split("/").map(encodeURIComponent).join("/") : "";
-      const urlAnexo = caminho ? `${baseUrlR2}/${caminho}` : `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html`;
+      const urlAnexo = caminho ? `${baseUrl}/${caminho}` : `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html`;
 
       falhas.push({
         nome_teste: `${label} - ${nomeTeste}`,
-        mensagem_erro: msgBruta.replace(/\n/g, " ").replace(/\r/g, "").trim(),
+        mensagem_erro: msg.replace(/\n/g, " ").replace(/\r/g, "").trim(),
         url_print_tentativa1: urlAnexo,
         url_print_tentativa2: "",
         url_print_tentativa3: "",
@@ -131,26 +164,7 @@ async function processarMarca(appSlug, appDir) {
     }
   }
 
-  const payload = {
-    run_id: `${RUN_ID}`,
-    marca: label,
-    plataforma: "mobile",
-    data_hora: new Date().toISOString(),
-    total_testes: total,
-    total_passou: passou,
-    total_falhou: falhou,
-    duracao_seg: duracao || 30,
-    branch: BRANCH,
-    url_mochawesome: falhou > 0 ? `${R2_PUBLIC_URL}/reports/${REPORT_FOLDER}/index.html` : "",
-    falhas,
-  };
-
-  try {
-    const resposta = await enviarParaAppsScript(payload);
-    console.log(`${falhou > 0 ? "⚠️" : "✅"} [${label}] enviado (passou:${passou} falhou:${falhou}) ->`, resposta);
-  } catch (err) {
-    console.error(`❌ [${label}] falhou ao enviar:`, err.message);
-  }
+  await enviar(label, montarPayload(label, total, passou, falhou, duracao || 30, falhas));
 }
 
 async function main() {
@@ -158,7 +172,6 @@ async function main() {
     console.error("❌ APPS_SCRIPT_URL não configurada. Abortando envio.");
     process.exit(1);
   }
-
   const baseDir = "upload";
   const marcas = fs
     .readdirSync(baseDir, { withFileTypes: true })

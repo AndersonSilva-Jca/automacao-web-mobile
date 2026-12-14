@@ -344,7 +344,7 @@ jobs:
   maestro-mobile-tests:
     name: "Maestro Mobile — ${{ matrix.label }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -388,59 +388,24 @@ jobs:
           fi
           rm -rf "$HOME/.android/avd/"*.avd/*.lock "$HOME/.android/avd/"*.avd/*.qcow2 2>/dev/null || true
 
-      - name: Run Tests with Android Emulator & Maestro
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar emulador e imagem do sistema
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-30;google_apis;x86_64"
+
+      - name: Rodar Maestro (emulador gerenciado pelo script)
         id: run_tests
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
         env:
           LOGIN: ${{ secrets.LOGIN }}
           SENHA: ${{ secrets.SENHA }}
           LOGIN2: ${{ secrets.LOGIN2 }}
           SENHA2: ${{ secrets.SENHA2 }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot -no-metrics -memory 3072
-          script: |
-            export PATH="$PATH:$HOME/.maestro/bin"
-            bash scripts/rodar-maestro.sh "${{ matrix.flow }}" ${{ matrix.apk_dirs }}
-
-            echo "=== Aguardando emulador ficar pronto ==="
-            adb wait-for-device
-            adb shell 'while [ "$(getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
-
-                        echo "=== Instalando APK(s) de ${{ matrix.label }} ==="
-            for d in ${{ matrix.apk_dirs }}; do adb install-multiple -r ./app/apks/$d/*.apk || true; done
-
-            MAX_TENTATIVAS=2
-            for TENTATIVA in $(seq 1 $MAX_TENTATIVAS); do
-              echo "=== Tentativa $TENTATIVA/$MAX_TENTATIVAS — ${{ matrix.flow }} ==="
-              rm -rf results && mkdir -p results
-
-              if timeout 900 maestro test ".maestro/${{ matrix.flow }}" \
-                  -e LOGIN="$LOGIN" -e SENHA="$SENHA" -e LOGIN2="$LOGIN2" -e SENHA2="$SENHA2" \
-                  --format junit --output results/output.xml --test-output-dir results; then
-                echo "✅ Fluxo concluído na tentativa $TENTATIVA"
-                break
-              fi
-
-              # Só repete quando a causa foi emulador/adb. Falha de teste real NÃO repete.
-              if grep -qE "DeviceServerDied|device offline" results/output.xml 2>/dev/null; then
-                echo "⚠️ Falha de infraestrutura (emulador/adb). Reiniciando adb e tentando de novo..."
-                adb kill-server || true
-                adb start-server
-                adb wait-for-device
-                sleep 15
-                continue
-              fi
-
-              echo "❌ Falha de teste (não é infraestrutura). Não vou repetir."
-              break
-            done
+        run: |
+          bash scripts/rodar-maestro.sh "${{ matrix.flow }}" ${{ matrix.apk_dirs }}
 
       - name: Coletar Evidências (Screenshots e Logs)
         if: always()
@@ -464,7 +429,7 @@ jobs:
         run: |
           mkdir -p "upload/${{ matrix.app }}"
           cp -r results/. "upload/${{ matrix.app }}/" 2>/dev/null || true
-          echo "(APP) ${{ matrix.label }}" > "upload/${{ matrix.app }}/.marca_label"
+          echo "(APP) ${{ matrix.label }}" > "upload/${{ matrix.app }}/marca_label.txt"
 
       - name: Upload de Artefatos de Resultado
         if: always()
@@ -515,20 +480,24 @@ jobs:
 
       - name: Consolidar Status Geral
         run: |
-          if grep -q "failure" status/*.txt; then
-            echo "MAESTRO_OUTCOME=failure" >> $GITHUB_ENV
+          if ! ls status/*.txt >/dev/null 2>&1; then
+            echo "MAESTRO_OUTCOME=failure" >> "$GITHUB_ENV"
+          elif grep -q "failure" status/*.txt; then
+            echo "MAESTRO_OUTCOME=failure" >> "$GITHUB_ENV"
           else
-            echo "MAESTRO_OUTCOME=success" >> $GITHUB_ENV
+            echo "MAESTRO_OUTCOME=success" >> "$GITHUB_ENV"
           fi
 
       - name: Mesclar Relatórios JUnit e Gerar Relatório HTML Único
         id: metrics
         shell: python
         run: |
-          import os, glob, html, urllib.parse
+          import os, re, glob, html, urllib.parse
           import xml.etree.ElementTree as ET
           from datetime import datetime
           import zoneinfo
+
+          INFRA_RE = re.compile(r"DeviceServerDied|device offline|device '[^']*' not found|StatusRuntimeException: UNAVAILABLE")
 
           passed, failed, skipped = 0, 0, 0
           sections_html = []
@@ -538,7 +507,7 @@ jobs:
 
           for app_dir in app_dirs:
               app_slug = os.path.basename(app_dir)
-              label_file = os.path.join(app_dir, ".marca_label")
+              label_file = os.path.join(app_dir, "marca_label.txt")
               label = open(label_file, encoding="utf-8").read().strip() if os.path.exists(label_file) else f"(APP) {app_slug}"
 
               output_file = os.path.join(app_dir, "output.xml")
@@ -560,9 +529,8 @@ jobs:
                           else:
                               app_failed += 1
                               err_msg = (failure.text or failure.get("message") or "Falha sem detalhes").replace("\n", " ").strip()
-                              # Falha de infraestrutura (emulador/adb caiu) vira marcação própria, não regressão do app
-                              if "DeviceServerDied" in err_msg or "device offline" in err_msg:
-                                  err_msg = "⚡ INFRA (emulador/adb caiu durante o teste): " + err_msg[:300]
+                              if INFRA_RE.search(err_msg):
+                                  err_msg = "⚡ INFRA (device caiu durante o teste): " + err_msg[:300]
                               errors_list.append(f"<li><strong>{html.escape(label)} — {html.escape(name)}:</strong> {html.escape(err_msg)}</li>")
                               rows.append(f"<tr style='background:#ffebee'><td>❌ FAIL</td><td>{html.escape(name)}</td><td>{time_sec}s</td><td>{html.escape(err_msg)}</td></tr>")
                   except Exception as e:
@@ -570,12 +538,11 @@ jobs:
                       errors_list.append(f"<li>{html.escape(label)} — Erro ao processar XML: {html.escape(str(e))}</li>")
               else:
                   app_failed = 1
-                  errors_list.append(f"<li>{html.escape(label)} — output.xml não foi gerado (possível falha na criação/inicialização do device).</li>")
+                  errors_list.append(f"<li>{html.escape(label)} — ⚡ INFRA: output.xml não foi gerado (device caiu antes de concluir o teste).</li>")
 
               passed += app_passed
               failed += app_failed
 
-              # Só lista/anexa print quando essa marca teve falha
               if app_failed > 0:
                   png_rels = sorted([
                       os.path.relpath(p, app_dir).replace(os.sep, "/")
