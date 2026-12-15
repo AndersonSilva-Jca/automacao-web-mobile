@@ -50,71 +50,82 @@ appId: br.com.autoviacao1001.autoviacao1001app
     visible: "S\u00e3o Paulo (Rod. Tiet\u00ea) (SP), Terminal Rodovi\u00e1rio"
     timeout: 10000
 - doubleTapOn: "S\u00e3o Paulo (Rod. Tiet\u00ea) (SP)"
+
 - extendedWaitUntil:
     visible: "Data"
     timeout: 10000
 - assertVisible:
     id: "calendarComponentContainer"
+- waitForAnimationToEnd
+
 - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
 - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
-- assertVisible:
-    id: "calendarComponentContainer"
+
 - tapOn:
     text: "^${output.diaAlvo}$"
     below: "${output.mesAnoAlvo}"
+    index: 0
+- waitForAnimationToEnd
+
 - runFlow:
     when:
       visible: "Confirmar"
     commands:
       - tapOn: "Confirmar"
+      - waitForAnimationToEnd
 
 - runFlow:
     when:
       visible: "Buscar"
     commands:
       - tapOn: "Buscar"
-- waitForAnimationToEnd
+      - waitForAnimationToEnd
+
 - runFlow:
     when:
       visible: "Buscar"
     commands:
       - tapOn: "Buscar"
-- evalScript: ${output.tentativasBusca = 0}
+      - waitForAnimationToEnd
 
-# "Não existe serviço..." é falso positivo (rota/data sem oferta naquele dia) --
-# sorteia outra data e busca de novo, até 5 tentativas, antes de desistir de vez.
+# Falso positivo: "Não existe serviço para o trecho e/ou data selecionados".
+# Troca a data e busca de novo (até 3 vezes). Só falha se nenhuma data tiver serviço.
 - repeat:
+    times: 3
     while:
-      visible: "Não existe serviço para o trecho e/ou data selecionados."
+      visible: "Não existe serviço para o trecho e/ou data selecionados"
     commands:
-      - evalScript: ${output.tentativasBusca = output.tentativasBusca + 1}
-
+      - evalScript: ${output.diaRetry = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); var offset = Math.floor(Math.random() * 5); return String(Math.min(hoje.getDate() + offset, diasNoMes)); })()}
+      - tapOn:
+          text: "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "^${output.diaRetry}$"
+          below: "${output.mesAnoAlvo}"
+          index: 0
+      - waitForAnimationToEnd
       - runFlow:
           when:
-            true: ${output.tentativasBusca > 5}
+            visible: "Confirmar"
           commands:
-            - evalScript: |
-                throw new Error("❌ Teste interrompido: nenhuma data com serviço disponível após 5 tentativas de busca.");
+            - tapOn: "Confirmar"
+            - waitForAnimationToEnd
+      - tapOn: "Buscar"
+      - waitForAnimationToEnd:
+          timeout: 3000
 
-      # Reabre o seletor de data tocando no campo que mostra a data atual (dd/mm/aaaa)
-      # - tapOn:
-      #     text: "\\d{2}/\\d{2}/\\d{4}"
-      # - extendedWaitUntil:
-      #     visible:
-      #       id: "calendarComponentContainer"
-      #     timeout: 10000
-
-      # - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 6) + output.tentativasBusca; var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
-      # - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
-
-      # - tapOn:
-      #     text: "^${output.diaAlvo}$"
-      #     below: "${output.mesAnoAlvo}"
-- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Não existe serviço para o trecho e/ou data selecionados"
+    commands:
+      - evalScript: |
+          console.log("⚠️ Sem serviço em 3 datas tentadas para o trecho escolhido.");
+          throw new Error("Sem serviço em 3 datas tentadas para o trecho escolhido (Não existe serviço para o trecho e/ou data selecionados).");
 
 - extendedWaitUntil:
     visible: "Passagem de\u00a0IDA"
-    timeout: 10000
+    timeout: 15000
+
 - repeat:
     while:
       notVisible: "Adicione um passageiro salvo"
@@ -123,6 +134,10 @@ appId: br.com.autoviacao1001.autoviacao1001app
           start: "50%,75%"
           end: "50%,30%"
           duration: 400
+      # - tapOn:
+      #   - text: "Agora n\u00e3o"
+      #     enabled: true
+      #     optional: true
       - tapOn:
           text: "Comprar"
           enabled: true
@@ -136,6 +151,24 @@ appId: br.com.autoviacao1001.autoviacao1001app
                 text: "Ok, entendi!"
                 optional: true
             - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Quero o upgrade!"
+          commands:
+            - tapOn: "Agora n\u00e3o"
+            - waitForAnimationToEnd
+
+- extendedWaitUntil:
+          visible: "Adicione um passageiro salvo"
+          timeout: 15000
+
+# - runFlow:
+#     when:
+#       visible: "FA\u00c7A UPGRADE PARA O ASSENTO CAMA"
+#     commands:
+#       - tapOn: "Agora n\u00e3o"
+#       - waitForAnimationToEnd
+
 - tapOn: "Adicione um passageiro salvo"
 - tapOn: "Anderson Silva dos Santos"
 - tapOn: "Avan\u00e7ar"
@@ -162,7 +195,7 @@ appId: br.com.autoviacao1001.autoviacao1001app
           duration: 600
       - waitForAnimationToEnd
 
-# Se encontrou pelo menos uma poltrona livre após rolar, marca como true
+# Verifica se algum assento livre ficou visível
 - runFlow:
     when:
       visible:
@@ -170,8 +203,14 @@ appId: br.com.autoviacao1001.autoviacao1001app
     commands:
       - evalScript: ${output.assentoEncontrado = true}
 
-# Se não encontrou nenhum assento livre, falha o teste explicitamente (sem falso positivo)
-- assertTrue: ${output.assentoEncontrado}
+# Interrompe o teste com mensagem clara de indisponibilidade no mapa de assentos
+- runFlow:
+    when:
+      true: ${output.assentoEncontrado == false}
+    commands:
+      - evalScript: |
+          console.log("⚠️ FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
+          throw new Error("FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
 
 # Seleciona uma poltrona livre entre as visíveis
 - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 12)}
