@@ -31,14 +31,14 @@ jobs:
             apk_dirs: "1001 wemobi"
             flow: 1001.yaml
 
-          # - app: cometa
-          #   label: Cometa
-          #   apk_dirs: "cometa"
-          #   flow: Cometa.yaml
-          # - app: catarinense
-          #   label: Catarinense
-          #   apk_dirs: "catarinense"
-          #   flow: Catarinense.yaml
+          - app: cometa
+            label: Cometa
+            apk_dirs: "cometa"
+            flow: Cometa.yaml
+          - app: catarinense
+            label: Catarinense
+            apk_dirs: "catarinense"
+            flow: Catarinense.yaml
 
     steps:
       - name: Checkout
