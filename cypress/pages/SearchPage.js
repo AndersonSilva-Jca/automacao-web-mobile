@@ -88,7 +88,7 @@ class SearchPage {
   odpBuscaOrigemHoraMarcada() {
     cy.wait(15000);
     cy.get('[data-js="search-agency-flow"]').should("be.visible").eq(0).click({ force: true });
-    cy.selecionarTopRotaODP();
+    cy.selecionarTopRotaODPHoraMarcada();
   }
 
   odpBuscaOrigemMelhorPreco() {
@@ -108,6 +108,25 @@ class SearchPage {
 
   odpConfirmarBusca() {
     cy.get(loc.BUSCAS.BOTAO_BUSCAR, { timeout: 90000 }).should("be.visible").click();
+    const MENSAGEM_SEM_DISPONIBILIDADE = "Não há passagens disponíveis na categoria Melhor Preço para a data selecionada";
+
+    cy.get("#search-button").click();
+
+    // Aguarda o carregamento da busca (ou intercepta a API de busca via cy.wait('@buscaPassagens'))
+    cy.get("body", { timeout: 15000 }).should(($body) => {
+      const temMensagem = $body.find(".message-val:visible").length > 0;
+      const temResultados = $body.find(".trip-card, .btn-comprar").length > 0; // ajuste para o seletor de passagem
+      expect(temMensagem || temResultados, "Aguardando resultados ou aviso de indisponibilidade").to.be.true;
+    });
+
+    cy.get("body").then(($body) => {
+      const textoAviso = $body.find(".message-val:visible").text().trim();
+
+      if (textoAviso.includes(MENSAGEM_SEM_DISPONIBILIDADE)) {
+        cy.log(`⚠️ FALSO POSITIVO: ${textoAviso}`);
+        throw new Error(`FALSO POSITIVO: ${textoAviso}`);
+      }
+    });
   }
 
   //------------------ CLUBE GIRO ------------------

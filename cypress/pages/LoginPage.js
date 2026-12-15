@@ -160,7 +160,7 @@ class LoginPage {
 
   wemobiPreencherSenha() {
     cy.env(["senha"]).then((env) => {
-      cy.preencherCampo(loc.SENHA, env.senha);
+      cy.get(loc.SENHA).type(env.senha, { log: false });
     });
   }
 

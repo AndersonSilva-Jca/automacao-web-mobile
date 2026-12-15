@@ -37,7 +37,7 @@ describe("Outlet de Passagens", () => {
     CheckoutPage.odpResumoDaCompra();
   });
 
-  it.only("Outlet de passagens - Melhor Preço", () => {
+  it("Outlet de passagens - Melhor Preço", () => {
     cy.env(["login", "senha"]).then(() => {
       cy.visit(odp);
       LoginPage.odpModalLogin();

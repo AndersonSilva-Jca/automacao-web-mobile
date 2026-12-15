@@ -22,7 +22,7 @@ class OfferPage {
 
   //------------------ OUTLET DE PASSAGENS ------------------
   odpSelecionarPassagemIda() {
-    cy.selecionarPassagemAleatoriaODP({ timeout: 90000 });
+    cy.selecionarPassagemAleatoria1({ timeout: 90000 });
   }
 
   //------------------ CLUBE GIRO ------------------
@@ -37,14 +37,14 @@ class OfferPage {
 
   passagemExperienciaWemobi() {
     cy.get('[alt="loader"]').should("not.exist");
-    cy.wait(7000);
+    cy.wait(5000);
     cy.selecionarPassagemAleatoria1();
     // cy.selecionarPassagemExperienciaWemobi();
   }
 
   passagemSemExperienciaWemobi() {
     cy.get('[alt="loader"]').should("not.exist");
-    cy.wait(7000);
+    cy.wait(5000);
     // cy.selecionarPassagemAleatoria1();
     cy.selecionarPassagemSemExperienciaWemobi();
   }
