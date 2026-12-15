@@ -300,46 +300,46 @@ jobs:
               <p style="font-size: 12px; color: #999; margin: 0;">Este é um alerta automático gerado pelo sistema de Qualidade de Software (QA).</p>
             </div>
 
-      - name: Enviar Alerta no Telegram
-        if: env.CYPRESS_OUTCOME == 'failure'
-        run: |
+      # - name: Enviar Alerta no Telegram
+        # if: env.CYPRESS_OUTCOME == 'failure'
+        # run: |
 
-          # 1. URLs Atualizadas
-          LINK_RELATORIO="https://pub-9c4151f873204a7b814dfbcb4e0036bc.r2.dev/reports/3080/01_e2e/index.html"
-          LINK_GITHUB="https://github.com/AndersonSilva-Jca/automacao-web-mobile/actions/runs/43908277294"
-          LINK_DASHBOARD="https://script.google.com/macros/s/AKfycby6v2p1_k9ch5st11OeBy7Nermci8fIh0Y9A4RwroXO5HdIsGDF03BUg6hgHVsFou6_1A/exec"
+        #   # 1. URLs Atualizadas
+        #   LINK_RELATORIO="https://pub-9c4151f873204a7b814dfbcb4e0036bc.r2.dev/reports/3080/01_e2e/index.html"
+        #   LINK_GITHUB="https://github.com/AndersonSilva-Jca/automacao-web-mobile/actions/runs/43908277294"
+        #   LINK_DASHBOARD="https://script.google.com/macros/s/AKfycby6v2p1_k9ch5st11OeBy7Nermci8fIh0Y9A4RwroXO5HdIsGDF03BUg6hgHVsFou6_1A/exec"
 
-          # 2. Constrói o texto do alerta formatado em HTML
-          TEXTO_MENSAGEM=$(cat <<EOF
-          🚨 <b>[ALERTA WEB] EBus/UTP</b>
+        #   # 2. Constrói o texto do alerta formatado em HTML
+        #   TEXTO_MENSAGEM=$(cat <<EOF
+        #   🚨 <b>[ALERTA WEB] EBus/UTP</b>
 
-          Os testes E2E do Cypress falharam no ambiente de Operação.
+        #   Os testes E2E do Cypress falharam no ambiente de Operação.
 
-          📊 <b>INFORMAÇÕES DA EXECUÇÃO:</b>
-          • <b>ID da Run:</b> #3080
-          • <b>Data:</b> 16/11/2026
-          • <b>Hora:</b> 13:39:03 (Brasília)
-          • <b>Ferramenta:</b> Cypress Web
+        #   📊 <b>INFORMAÇÕES DA EXECUÇÃO:</b>
+        #   • <b>ID da Run:</b> #3080
+        #   • <b>Data:</b> 16/11/2026
+        #   • <b>Hora:</b> 13:39:03 (Brasília)
+        #   • <b>Ferramenta:</b> Cypress Web
 
-          🔗 <b>LINKS DE ACESSO:</b>
-          📄 <b>Relatório HTML:</b>
-          $LINK_RELATORIO
+        #   🔗 <b>LINKS DE ACESSO:</b>
+        #   📄 <b>Relatório HTML:</b>
+        #   $LINK_RELATORIO
 
-          📈 <b>Dashboard:</b>
-          $LINK_DASHBOARD
+        #   📈 <b>Dashboard:</b>
+        #   $LINK_DASHBOARD
 
-          🛠️ <b>Execução no GitHub:</b>
-          $LINK_GITHUB
-          EOF
-          )
+        #   🛠️ <b>Execução no GitHub:</b>
+        #   $LINK_GITHUB
+        #   EOF
+        #   )
 
-          # 3. Disparar o curl direto para a API do Telegram com parse_mode=HTML
-          echo "📱 Disparando alerta de falha para o Telegram..."
-          curl -s -X POST "https://api.telegram.org/bot***/sendMessage" \
-            -d "chat_id=***" \
-            -d "text=$TEXTO_MENSAGEM" \
-            -d "parse_mode=HTML" \
-            -d "disable_web_page_preview=true"
+        #   # 3. Disparar o curl direto para a API do Telegram com parse_mode=HTML
+        #   echo "📱 Disparando alerta de falha para o Telegram..."
+        #   curl -s -X POST "https://api.telegram.org/bot***/sendMessage" \
+        #     -d "chat_id=***" \
+        #     -d "text=$TEXTO_MENSAGEM" \
+        #     -d "parse_mode=HTML" \
+        #     -d "disable_web_page_preview=true"
 
       # - name: Enviar Alerta no WhatsApp Privado Anderson
       #   if: env.CYPRESS_OUTCOME == 'failure'
