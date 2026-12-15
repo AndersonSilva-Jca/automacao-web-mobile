@@ -56,7 +56,7 @@ const loc = {
   GIRO_INPUT_2FA: 'input[data-js="modal-input-password-twofa"]',
   GIRO_BOTAO_MODAL_2FA: 'button[data-js="modal-button-twofa"]',
   GIRO_INPUT_VISIBLE: 'input[data-js="modal-input-password-twofa"]:visible',
-  GIRO_ASSERT_VALORTOTAL: ":nth-child(6) > .title > .cmp-text > p > b",
+  GIRO_ASSERT_VALORTOTAL: ":nth-child(5) > .title > .cmp-text > p > b",
 
   TOTEM_ASSERT_INICIAL: ".text-colors-black",
   TOTEM_ASSERT_AGENCYID: "#agencyId",

@@ -22,7 +22,7 @@ class OfferPage {
 
   //------------------ OUTLET DE PASSAGENS ------------------
   odpSelecionarPassagemIda() {
-    cy.selecionarPassagemAleatoria1({ timeout: 90000 });
+    cy.selecionarPassagemAleatoriaODP({ timeout: 90000 });
   }
 
   //------------------ CLUBE GIRO ------------------
