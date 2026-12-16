@@ -1598,6 +1598,72 @@ Cypress.Commands.add("selecionarPassagemAleatoriaExpressoSul", () => {
     });
 });
 
+Cypress.Commands.add("selecionarPassagemAleatoriaODP", () => {
+  cy.contains("ESCOLHER PASSAGENS", { timeout: 90000 }).should("be.visible");
+  cy.log("⏳ Aguardando estabilização da página de ofertas...");
+
+  cy.get('li[data-js^="offer-element-"]', { timeout: 90000 }).should("be.visible");
+
+  cy.wait(1000);
+
+  cy.get('li[data-js^="offer-element-"]:has(.available)', { timeout: 90000 })
+    .should("exist")
+    .invoke("show")
+    .then(($ofertas) => {
+      const ofertasValidas = $ofertas.filter((i, el) => {
+        const $oferta = Cypress.$(el);
+
+        // 1. Botão de compra ativo (aceita qualquer classe, incluindo CAMA)
+        const temBotaoAtivo = $oferta.find('button[data-js="buy-ticket"]:not([disabled])').length > 0;
+
+        // 2. Validação do Preço Renderizado
+        const $spanPreco = $oferta.find('[data-js="priceLabel"]');
+        const textoPrecoLabel = $spanPreco.length > 0 ? $spanPreco.text() : "";
+        const estaQuebrado = textoPrecoLabel.includes("$price");
+
+        return temBotaoAtivo && !estaQuebrado;
+      });
+
+      const total = ofertasValidas.length;
+      if (total === 0) {
+        throw new Error("Nenhuma passagem disponível válida encontrada!");
+      }
+
+      const randomIndex = Math.floor(Math.random() * total);
+      const escolha = ofertasValidas[randomIndex];
+      const $btnCompra = Cypress.$(escolha).find('button[data-js="buy-ticket"]').first();
+      const classeEscolhida = Cypress.$(escolha).find('[data-js^="classtype"]').text().trim() || "Não informada";
+
+      cy.log(`🎰 Sorteada opção ${randomIndex + 1} de ${total} (Classe: ${classeEscolhida})`);
+
+      cy.wait(500);
+      cy.wrap($btnCompra).parents(".available").invoke("show");
+
+      cy.wrap($btnCompra)
+        .invoke("show")
+        .scrollIntoView({ offset: { top: -150 } })
+        .should("exist")
+        .and("not.be.disabled")
+        .click({ force: true });
+
+      cy.wait(3000);
+
+      cy.get("body").then(($body) => {
+        if ($body.find('[data-js="button-agree"]').is(":visible")) {
+          cy.log("⚠️ Confirmando modal de madrugada...");
+          cy.get('[data-js="button-agree"]').click({ force: true });
+
+          cy.wait(3000);
+          cy.url().then((urlAtual) => {
+            if (urlAtual.includes("/disponibilidade")) {
+              cy.wrap($btnCompra).click({ force: true });
+            }
+          });
+        }
+      });
+    });
+});
+
 Cypress.Commands.add("selecionarPassagemAleatoria1", () => {
   cy.contains("ESCOLHER PASSAGENS", { timeout: 90000 }).should("be.visible");
   cy.log("⏳ Aguardando estabilização da página de ofertas...");
