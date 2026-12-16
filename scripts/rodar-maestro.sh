@@ -1,15 +1,4 @@
-# #!/usr/bin/env bash
-# # scripts/rodar-maestro.sh
-# # Uso: rodar-maestro.sh <flow.yaml> <pasta_apk> [pasta_apk ...]
-# #
-# # Gerencia o emulador do começo ao fim:
-# #   - cria o AVD, sobe o emulador e espera o boot (com timeout)
-# #   - instala os APKs e roda o flow do Maestro (com monitor de progresso)
-# #
-# # Falha de INFRA (boot travado, device offline, device caiu no meio do teste):
-# #   apaga o AVD, recria, reinicia e reinstala. Até MAX_DEVICES vezes.
-# # Falha de TESTE (asserção do flow): NÃO repete. Sai com o código real do Maestro,
-# #   então o step fica vermelho e o e-mail de falha é disparado.
+
 
 # set -u
 
@@ -34,8 +23,8 @@
 
 # MAX_DEVICES=2       # quantas vezes o device pode ser recriado
 # BOOT_TIMEOUT=300    # segundos para o emulador concluir o boot
-# TIMEOUT_TESTE=600   # segundos máximos para o flow inteiro
-# SEM_PROGRESSO=180   # segundos sem nova linha no log do Maestro = travado
+# TIMEOUT_TESTE=900   # segundos máximos para o flow inteiro
+# SEM_PROGRESSO=600   # segundos sem nova linha no log do Maestro com device saudável = trava do teste
 
 # INFRA_RE="DeviceServerDied|device offline|device '[^']*' not found|StatusRuntimeException: UNAVAILABLE"
 
@@ -149,10 +138,12 @@
 #   wait "$pid" 2>/dev/null || true
 # }
 
-# # Roda o flow com monitor: corta se o log parar ou se passar do tempo máximo.
-# # Retorna o código do Maestro, ou 124 se foi cortado pelo monitor.
+# # Monitor do teste. Retorna:
+# #   124 = INFRA: device não responde ao adb (recria device)
+# #   125 = TRAVA DO TESTE com device saudável (não repete, conta como falha de teste)
+# #   outro = código real do Maestro
 # executar_teste() {
-#   local pid inicio agora tam ultimo_tam=-1 ultimo_progresso
+#   local pid inicio agora tam ultimo_tam=-1 ultimo_progresso falhas_adb=0
 
 #   maestro test ".maestro/$FLOW" \
 #     -e LOGIN="${LOGIN:-}" -e SENHA="${SENHA:-}" \
@@ -167,20 +158,33 @@
 #   while processo_vivo "$pid"; do
 #     sleep 10
 #     agora=$(date +%s)
+
+#     # Saúde do device: o Maestro fica quieto na espera, então o adb é o sinal real.
+#     if timeout 15 adb -s emulator-5554 shell true >/dev/null 2>&1; then
+#       falhas_adb=0
+#     else
+#       falhas_adb=$((falhas_adb + 1))
+#     fi
+#     if [ "$falhas_adb" -ge 3 ]; then
+#       log "⚡ INFRA: device não responde ao adb há ~30s — cortando o teste"
+#       cortar_maestro "$pid"
+#       return 124
+#     fi
+
 #     tam=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
 #     if [ "$tam" != "$ultimo_tam" ]; then
 #       ultimo_tam=$tam
 #       ultimo_progresso=$agora
 #     fi
 #     if [ $((agora - ultimo_progresso)) -gt "$SEM_PROGRESSO" ]; then
-#       log "⚡ INFRA: log do Maestro parado há ${SEM_PROGRESSO}s — cortando o teste"
+#       log "⚠️ Trava do teste: log sem novidades há ${SEM_PROGRESSO}s com device saudável — cortando"
 #       cortar_maestro "$pid"
-#       return 124
+#       return 125
 #     fi
 #     if [ $((agora - inicio)) -gt "$TIMEOUT_TESTE" ]; then
-#       log "⚡ INFRA: teste passou de ${TIMEOUT_TESTE}s — cortando"
+#       log "⚠️ Trava do teste: passou de ${TIMEOUT_TESTE}s com device saudável — cortando"
 #       cortar_maestro "$pid"
-#       return 124
+#       return 125
 #     fi
 #   done
 
@@ -255,19 +259,9 @@
 
 # log "⚡ INFRA: esgotou $MAX_DEVICES tentativas de device sem concluir o teste"
 # exit 1
-
 #!/usr/bin/env bash
 # scripts/rodar-maestro.sh
 # Uso: rodar-maestro.sh <flow.yaml> <pasta_apk> [pasta_apk ...]
-#
-# Gerencia o emulador do começo ao fim:
-#   - cria o AVD, sobe o emulador e espera o boot (com timeout)
-#   - instala os APKs e roda o flow do Maestro (com monitor de progresso)
-#
-# Falha de INFRA (boot travado, device offline, device caiu no meio do teste):
-#   apaga o AVD, recria, reinicia e reinstala. Até MAX_DEVICES vezes.
-# Falha de TESTE (asserção do flow): NÃO repete. Sai com o código real do Maestro,
-#   então o step fica vermelho e o e-mail de falha é disparado.
 
 set -u
 
@@ -290,10 +284,10 @@ AVD_NAME="maestro-ci"
 AVD_IMAGE="system-images;android-30;google_apis;x86_64"
 AVD_DEVICE="pixel_5"
 
-MAX_DEVICES=2       # quantas vezes o device pode ser recriado
-BOOT_TIMEOUT=300    # segundos para o emulador concluir o boot
-TIMEOUT_TESTE=900   # segundos máximos para o flow inteiro
-SEM_PROGRESSO=600   # segundos sem nova linha no log do Maestro com device saudável = trava do teste
+MAX_DEVICES=3
+BOOT_TIMEOUT=420
+TIMEOUT_TESTE=900
+SEM_PROGRESSO=600
 
 INFRA_RE="DeviceServerDied|device offline|device '[^']*' not found|StatusRuntimeException: UNAVAILABLE"
 
@@ -304,7 +298,6 @@ DEV_ATUAL=1
 
 log() { echo "[$(TZ=America/Sao_Paulo date +%H:%M:%S)] $*"; }
 
-# Processo existe e não é zumbi (zumbi já terminou, só não foi recolhido).
 processo_vivo() {
   local st
   st=$(ps -o stat= -p "$1" 2>/dev/null | tr -d ' ')
@@ -329,24 +322,38 @@ apagar_avd() {
   rm -rf "$ANDROID_AVD_HOME/$AVD_NAME.avd" "$ANDROID_AVD_HOME/$AVD_NAME.ini"
 }
 
-# Confirma que o AVD existe em disco; sem isso o emulador morre com "Unknown AVD name".
 criar_avd() {
   echo "no" | avdmanager create avd --force -n "$AVD_NAME" \
     -k "$AVD_IMAGE" -d "$AVD_DEVICE"
   local rc=$?
   if [ "$rc" -ne 0 ] || [ ! -f "$ANDROID_AVD_HOME/$AVD_NAME.ini" ]; then
-    log "⚡ avdmanager não criou o AVD (rc=$rc). Conteúdo de $ANDROID_AVD_HOME:"
-    ls -la "$ANDROID_AVD_HOME" || true
-    avdmanager list avd || true
+    log "⚡ avdmanager não criou o AVD (rc=$rc)"
     return 1
+  fi
+  # Garante aceleração habilitada no config.ini do AVD
+  if [ -f "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini" ]; then
+    sed -i 's/hw.cpu.ncore=.*/hw.cpu.ncore=2/' "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini" || true
   fi
   log "AVD criado: $ANDROID_AVD_HOME/$AVD_NAME.ini"
 }
 
 iniciar_emulador() {
-  emulator -avd "$AVD_NAME" -no-window -gpu swiftshader_indirect -noaudio \
-    -no-boot-anim -camera-back none -camera-front none -no-snapshot \
-    -no-metrics -memory 3072 > "$RESULTS_DIR/emulator-$1.log" 2>&1 &
+  local gpu_mode="swiftshader_indirect"
+  if [ -e /dev/kvm ]; then
+    gpu_mode="swiftshader_indirect"
+  fi
+
+  emulator -avd "$AVD_NAME" \
+    -no-window \
+    -gpu "$gpu_mode" \
+    -noaudio \
+    -no-boot-anim \
+    -camera-back none \
+    -camera-front none \
+    -no-snapshot \
+    -no-metrics \
+    -memory 3072 \
+    -wipe-data > "$RESULTS_DIR/emulator-$1.log" 2>&1 &
   EMU_PID=$!
 }
 
@@ -356,10 +363,16 @@ mostrar_log_emulador() {
   echo "--- fim do log do emulador ---"
 }
 
-# Não usa adb wait-for-device (bloqueia e não percebe se o emulador morreu).
-# Confere a cada 5s: processo do emulador vivo + device listado + sys.boot_completed=1.
+preparar_device() {
+  timeout 15 adb -s emulator-5554 shell settings put global window_animation_scale 0 >/dev/null 2>&1 || true
+  timeout 15 adb -s emulator-5554 shell settings put global transition_animation_scale 0 >/dev/null 2>&1 || true
+  timeout 15 adb -s emulator-5554 shell settings put global animator_duration_scale 0 >/dev/null 2>&1 || true
+  timeout 15 adb -s emulator-5554 shell svc power stayon true >/dev/null 2>&1 || true
+  sleep 3
+}
+
 esperar_boot() {
-  local inicio agora boot
+  local inicio agora boot pm_ok
   inicio=$(date +%s)
 
   while true; do
@@ -371,7 +384,11 @@ esperar_boot() {
     if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*device"; then
       boot=$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
       if [ "$boot" = "1" ]; then
-        return 0
+        pm_ok=$(timeout 15 adb -s emulator-5554 shell pm path android 2>/dev/null | tr -d '\r')
+        if [ -n "$pm_ok" ]; then
+          preparar_device
+          return 0
+        fi
       fi
     fi
     agora=$(date +%s)
@@ -384,7 +401,6 @@ esperar_boot() {
   done
 }
 
-# 0 = ok | 1 = falha de instalação (infra) | 2 = APK não encontrado (configuração)
 instalar_apks() {
   local d arquivos falhou=0
   for d in "${APK_DIRS[@]}"; do
@@ -407,10 +423,6 @@ cortar_maestro() {
   wait "$pid" 2>/dev/null || true
 }
 
-# Monitor do teste. Retorna:
-#   124 = INFRA: device não responde ao adb (recria device)
-#   125 = TRAVA DO TESTE com device saudável (não repete, conta como falha de teste)
-#   outro = código real do Maestro
 executar_teste() {
   local pid inicio agora tam ultimo_tam=-1 ultimo_progresso falhas_adb=0
 
@@ -428,7 +440,6 @@ executar_teste() {
     sleep 10
     agora=$(date +%s)
 
-    # Saúde do device: o Maestro fica quieto na espera, então o adb é o sinal real.
     if timeout 15 adb -s emulator-5554 shell true >/dev/null 2>&1; then
       falhas_adb=0
     else
