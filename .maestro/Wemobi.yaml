@@ -122,14 +122,66 @@
 - extendedWaitUntil:
     visible: "Assento aleat\u00f3rio, Deixe que n\u00f3s escolhemos um assento para voc\u00ea, sem custo adicional."
     timeout: 10000
-- tapOn: "Assento aleat\u00f3rio, Deixe que n\u00f3s escolhemos um assento para voc\u00ea, sem custo adicional."
-- waitForAnimationToEnd
+- tapOn: "**, RECOMENDADO, Quero escolher meu assento, Personalize sua viagem escolhendo o assento ideal a partir de R$ 5,00."
 - extendedWaitUntil:
-    visible: "Assento aleat\u00f3rio"
-    timeout: 10000
+    visible: "Mapa de assentos"
+    timeout: 15000
+- evalScript: ${output.assentoEncontrado = false}
+
+# Rola o mapa até achar ao menos 1 assento livre (número de 1 ou 2 dígitos)
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        text: "^[0-9]{1,2}$"
+    commands:
+      - swipe:
+          start: "50%, 75%"
+          end: "50%, 30%"
+          duration: 600
+      - waitForAnimationToEnd
+
+# Verifica se algum assento livre ficou visível
+- runFlow:
+    when:
+      visible:
+        text: "^[0-9]{1,2}$"
+    commands:
+      - evalScript: ${output.assentoEncontrado = true}
+
+# Interrompe o teste com mensagem clara de indisponibilidade no mapa de assentos
+- runFlow:
+    when:
+      true: ${output.assentoEncontrado == false}
+    commands:
+      - evalScript: |
+          console.log("⚠️ FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
+          throw new Error("FALSO POSITIVO: Indisponibilidade no mapa de assentos — nenhum assento livre encontrado.");
+
+# Seleciona uma poltrona livre entre as visíveis
+- evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 12)}
+
+- runFlow:
+    when:
+      visible:
+        text: "^[0-9]{1,2}$"
+        index: ${output.indiceSorteado}
+    commands:
+      - tapOn:
+          text: "^[0-9]{1,2}$"
+          index: ${output.indiceSorteado}
+
+- runFlow:
+    when:
+      notVisible:
+        text: "^[0-9]{1,2}$"
+        index: ${output.indiceSorteado}
+    commands:
+      - tapOn:
+          text: "^[0-9]{1,2}$"
+          index: 0
+
 - extendedWaitUntil:
     visible: "Pr\u00f3ximo passo"
     timeout: 10000
 - tapOn: "Pr\u00f3ximo passo"
-- waitForAnimationToEnd
-
