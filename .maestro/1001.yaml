@@ -66,12 +66,12 @@ appId: br.com.autoviacao1001.autoviacao1001app
     id: "calendarComponentContainer"
 - waitForAnimationToEnd
 
-- evalScript: ${output.dataSorteada = (function() { var d = new Date(); var offset = 2 + Math.floor(Math.random() * 3); d.setDate(d.getDate() + offset); return d; })()}
-- evalScript: ${output.diaAlvo = String(output.dataSorteada.getDate())}
-- evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; return meses[output.dataSorteada.getMonth()] + " de " + String(output.dataSorteada.getFullYear()); })()}
+# - evalScript: ${output.dataSorteada = (function() { var d = new Date(); var offset = 2 + Math.floor(Math.random() * 3); d.setDate(d.getDate() + offset); return d; })()}
+# - evalScript: ${output.diaAlvo = String(output.dataSorteada.getDate())}
+# - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; return meses[output.dataSorteada.getMonth()] + " de " + String(output.dataSorteada.getFullYear()); })()}
 
-# - evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
-# - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
+- evalScript: ${output.diaAlvo = (function() { var hoje = new Date(); var ano = hoje.getFullYear(); var mes = hoje.getMonth(); var offsetSorteado = Math.floor(Math.random() * 3); var diasNoMes = new Date(ano, mes + 1, 0).getDate(); return String(Math.min(hoje.getDate() + offsetSorteado, diasNoMes)); })()}
+- evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; var hoje = new Date(); return meses[hoje.getMonth()] + "/" + String(hoje.getFullYear()); })()}
 
 - tapOn:
     text: "^${output.diaAlvo}$"
