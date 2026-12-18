@@ -337,7 +337,7 @@ jobs:
           server_port: 465
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "✅[MOBILE MAESTRO] Cometa / 1001 / Catarinense / Wemobi — Monit. Cont."
+          subject: "✅[MOBILE] Cometa / 1001 / Catarinense / Wemobi — Monit. Cont."
           to: anderson.ssantos@jcatlm.com.br
           from: "Monitoramento Contínuo"
           html_body: |
