@@ -21,8 +21,8 @@ appId: com.everymind.clubegiro
 - hideKeyboard
 - extendedWaitUntil:
     visible: "ACESSAR"
-    timeout: 15000
-- tapOn: "ACESSAR"
+    timeout: 30000
+- doubleTapOn: "ACESSAR"
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Verifique seu e-mail"
