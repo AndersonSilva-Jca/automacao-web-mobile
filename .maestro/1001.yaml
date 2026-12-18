@@ -23,10 +23,10 @@ appId: br.com.autoviacao1001.autoviacao1001app
     visible: "Digite seu CPF ou E-mail"
     timeout: 15000
 - tapOn: "Digite seu CPF ou E-mail"
-- inputText: "${LOGIN1}"
+- inputText: "${LOGIN4}"
 - tapOn:
     id: "password"
-- inputText: "${SENHA1}"
+- inputText: "${SENHA4}"
 - hideKeyboard
 - tapOn: "Entrar"
 - waitForAnimationToEnd
