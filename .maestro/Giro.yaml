@@ -1,0 +1,21 @@
+appId: com.everymind.clubegiro
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Entrar"
+    timeout: 130000
+
+- tapOn: "Entrar"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 10000
+- tapOn: "Email"
+- inputText: ${LOGIN1}
+- extendedWaitUntil:
+    visible: "Senha"
+    timeout: 10000
+- tapOn: "Senha"
+- inputText: ${SENHA1}
+- tapOn: "ACESSAR"
