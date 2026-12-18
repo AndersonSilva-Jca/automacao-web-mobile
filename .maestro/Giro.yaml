@@ -19,6 +19,7 @@ appId: com.everymind.clubegiro
 - tapOn: "Senha"
 - inputText: ${SENHA}
 - hideKeyboard
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "ACESSAR"
     timeout: 30000
