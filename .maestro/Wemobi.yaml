@@ -13,10 +13,10 @@
       - waitForAnimationToEnd
 - runFlow:
     when:
-      visible: "Bem-vindo \u00e0 wemobi!"
+      visible: "Bem-vindo à wemobi!"
     commands:
       - tapOn:
-          text: "Bem-vindo \u00e0 wemobi!"
+          text: "Bem-vindo à wemobi!"
           optional: true
       - waitForAnimationToEnd
 - runFlow:
@@ -245,20 +245,21 @@
     visible: "Origem"
     timeout: 15000
 - tapOn: "De onde voc\u00ea vai partir?"
-- inputText: "rio de janeiro - rodoviaria novo rio"
+- inputText: "sao paulo - rodoviaria tiete"
 - extendedWaitUntil:
-    visible: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
+    visible: "São Paulo - Rodoviária Tietê (SP) Terminal Rodoviário"
     timeout: 15000
-- doubleTapOn: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
+- doubleTapOn: "São Paulo - Rodoviária Tietê (SP) Terminal Rodoviário"
 - extendedWaitUntil:
     visible: "Destino"
     timeout: 15000
 - tapOn: "Para onde voc\u00ea quer ir?"
-- inputText: "sao paulo - rodoviaria barra funda"
+- inputText: "rio de janeiro - todos"
+- assertVisible: "Rio de Janeiro - Todos (RJ) Localidade de Grupo"
 - extendedWaitUntil:
-    visible: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
+    visible: "Rio de Janeiro - Todos (RJ) Localidade de Grupo"
     timeout: 15000
-- doubleTapOn: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
+- doubleTapOn: "Rio de Janeiro - Todos (RJ) Localidade de Grupo"
 - extendedWaitUntil:
     visible:
         point: 4%,27%
