@@ -35,10 +35,10 @@ jobs:
             label: Cometa
             apk_dirs: "cometa"
             flow: Cometa.yaml
-          - app: "1001"
-            label: "1001"
-            apk_dirs: "1001"
-            flow: 1001.yaml
+          # - app: "1001"
+          #   label: "1001"
+          #   apk_dirs: "1001"
+          #   flow: 1001.yaml
           - app: catarinense
             label: Catarinense
             apk_dirs: "catarinense"
