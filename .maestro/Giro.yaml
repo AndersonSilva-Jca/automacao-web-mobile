@@ -10,19 +10,23 @@ appId: com.everymind.clubegiro
 - tapOn: "Entrar"
 - extendedWaitUntil:
     visible: "Email"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Email"
 - inputText: ${LOGIN}
 - extendedWaitUntil:
     visible: "Senha"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Senha"
 - inputText: ${SENHA}
 - hideKeyboard
+- extendedWaitUntil:
+    visible: "ACESSAR"
+    timeout: 15000
 - tapOn: "ACESSAR"
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Verifique seu e-mail"
-    timeout: 10000
+    timeout: 15000
 - runFlow:
     when:
       visible: "Verifique seu e-mail"
