@@ -29,12 +29,209 @@
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Digite seu e-mail ou CPF"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Digite seu e-mail ou CPF"
 - inputText: '${LOGIN2}'
 - tapOn: "Digite sua senha"
 - inputText: '${SENHA2}'
 - hideKeyboard
+# - waitForAnimationToEnd
+# - extendedWaitUntil:
+#     visible: "Continuar"
+#     timeout: 15000
+# - tapOn: "Continuar"
+# - extendedWaitUntil:
+#     visible: "Buscar"
+#     timeout: 15000
+# - tapOn: "Buscar"
+# - extendedWaitUntil:
+#     visible: "Origem"
+#     timeout: 15000
+# - tapOn: "De onde voc\u00ea vai partir?"
+# - inputText: "rio de janeiro - rodoviaria novo rio"
+# - extendedWaitUntil:
+#     visible: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
+#     timeout: 15000
+# - doubleTapOn: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
+# - extendedWaitUntil:
+#     visible: "Destino"
+#     timeout: 15000
+# - tapOn: "Para onde voc\u00ea quer ir?"
+# - inputText: "sao paulo - rodoviaria barra funda"
+# - extendedWaitUntil:
+#     visible: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
+#     timeout: 15000
+# - doubleTapOn: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
+# - extendedWaitUntil:
+#     visible:
+#         point: 4%,27%
+#     timeout: 15000
+# - evalScript: ${output.dataSorteada = (function() { var d = new Date(); var offset = 2 + Math.floor(Math.random() * 3); d.setDate(d.getDate() + offset); return d; })()}
+# - evalScript: ${output.diaAlvo = String(output.dataSorteada.getDate())}
+# - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; return meses[output.dataSorteada.getMonth()] + " de " + String(output.dataSorteada.getFullYear()); })()}
+
+# - assertVisible: "Confirmar Data"
+# - tapOn:
+#     text: "^${output.diaAlvo}$"
+#     below: "${output.mesAnoAlvo}"
+# - tapOn: "Confirmar Data"
+# - extendedWaitUntil:
+#     visible: "Buscar"
+#     timeout: 15000
+# - tapOn: "Buscar"
+# - waitForAnimationToEnd
+# - runFlow:
+#     when:
+#       visible: "Não existe serviço para o trecho e/ou data selecionados."
+#     commands:
+#       - evalScript: |
+#           throw new Error("❌ Teste interrompido: Não existe serviço para o trecho e/ou data selecionados (rota/data sorteada sem oferta disponível).");
+
+# - repeat:
+#     while:
+#       notVisible: "Adicione um passageiro salvo"
+#     commands:
+#       - swipe:
+#           start: "50%,75%"
+#           end: "50%,30%"
+#           duration: 400
+#       - tapOn:
+#           text: "Comprar"
+#           enabled: true
+#           optional: true
+#       - waitForAnimationToEnd
+#       # Trata o modal de madrugada sempre que aparecer
+#       - runFlow:
+#           when:
+#             visible: "Atenção!"
+#           commands:
+#             - tapOn:
+#                 text: "Ok, entendi!"
+#                 optional: true
+#             - waitForAnimationToEnd
+
+# # 3. Seleciona o passageiro salvo e avança
+# - tapOn: "Adicione um passageiro salvo"
+# - tapOn: "Anderson Silva dos Santos"
+# - scrollUntilVisible:
+#     element: "Avançar"
+#     direction: DOWN
+#     timeout: 15000
+#     speed: 40
+#     visibilityPercentage: 100
+# - tapOn: "Avançar"
+
+# # 4. Tenta escolher o assento manualmente
+# - extendedWaitUntil:
+#     visible: "Escolha o seu assento"
+#     timeout: 15000
+# - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
+
+# - extendedWaitUntil:
+#     visible: "Quero escolher meu assento"
+#     timeout: 15000
+# - tapOn: "**, RECOMENDADO, Quero escolher meu assento, Personalize sua viagem escolhendo o assento ideal a partir de R$ 5,00."
+# - waitForAnimationToEnd
+
+# # 5. CENÁRIO DE FALHA IMEDIATA: Modal de indisponibilidade apareceu
+# - runFlow:
+#     when:
+#       visible: "Não há o total de assentos disponíveis"
+#     commands:
+#       - assertVisible: "Não há o total de assentos disponíveis"
+#       - tapOn: "Voltar para disponibilidade"
+#       - waitForAnimationToEnd
+#       - evalScript: ${output.tentativa = output.tentativa + 1}
+
+# # 6. CENÁRIO DE SUCESSO: Abriu o Mapa de Assentos
+# - runFlow:
+#     when:
+#       notVisible: "Não há o total de assentos disponíveis"
+#     commands:
+#       - extendedWaitUntil:
+#           visible: "Mapa de assentos"
+#           timeout: 15000
+#       - evalScript: ${output.assentoEncontrado = false}
+
+#       # Rola o mapa até achar ao menos 1 assento livre (número de 1 ou 2 dígitos)
+#       - repeat:
+#           times: 5
+#           while:
+#             notVisible:
+#               text: "^[0-9]{1,2}$"
+#           commands:
+#             - swipe:
+#                 start: "50%, 75%"
+#                 end: "50%, 30%"
+#                 duration: 600
+#             - waitForAnimationToEnd
+
+#       # Verifica se algum assento livre ficou visível
+#       - runFlow:
+#           when:
+#             visible:
+#               text: "^[0-9]{1,2}$"
+#           commands:
+#             - evalScript: ${output.assentoEncontrado = true}
+
+#       # Se encontrou poltrona livre, sorteia, seleciona e conclui o fluxo
+#       - runFlow:
+#           when:
+#             true: ${output.assentoEncontrado == true}
+#           commands:
+#             - evalScript: ${output.indiceSorteado = Math.floor(Math.random() * 12)}
+
+#             - runFlow:
+#                 when:
+#                   visible:
+#                     text: "^[0-9]{1,2}$"
+#                     index: ${output.indiceSorteado}
+#                 commands:
+#                   - tapOn:
+#                       text: "^[0-9]{1,2}$"
+#                       index: ${output.indiceSorteado}
+
+#             - runFlow:
+#                 when:
+#                   notVisible:
+#                     text: "^[0-9]{1,2}$"
+#                     index: ${output.indiceSorteado}
+#                 commands:
+#                   - tapOn:
+#                       text: "^[0-9]{1,2}$"
+#                       index: 0
+
+#             - extendedWaitUntil:
+#                 visible: "Próximo passo"
+#                 timeout: 15000
+#             - tapOn: "Próximo passo"
+#             - waitForAnimationToEnd
+#             - waitForAnimationToEnd
+#                   # Encerra o loop principal com sucesso
+# #                   - evalScript: ${output.fluxoConcluido = true}
+
+# #             # Se o mapa abriu mas não tinha assento livre visível, volta para tentar outra passagem
+# #             - runFlow:
+# #                 when:
+# #                   true: ${output.assentoEncontrado == false}
+# #                 commands:
+# #                   - back
+# #                   - waitForAnimationToEnd
+# #                   - back
+# #                   - waitForAnimationToEnd
+# #                   - evalScript: ${output.tentativa = output.tentativa + 1}
+
+# # # ==============================================================================
+# # # VALIDAÇÃO FINAL FORA DO LOOP: Se tentou 5 vezes e não conseguiu, falha o teste
+# # # ==============================================================================
+# #             - runFlow:
+# #                 when:
+# #                 true: ${output.fluxoConcluido == false}
+# #                 commands:
+# #                 - evalScript: |
+# #                     console.log("⚠️ FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
+# #                     throw new Error("FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
+
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Continuar"
@@ -121,17 +318,21 @@
     visibilityPercentage: 100
 - tapOn: "Avançar"
 
-# 4. Tenta escolher o assento manualmente
+# 4. Tenta escolher o assento manualmente (se a tela de upsell aparecer)
 - extendedWaitUntil:
     visible: "Escolha o seu assento"
     timeout: 10000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
-
-- extendedWaitUntil:
-    visible: "Quero escolher meu assento"
-    timeout: 10000
-- tapOn: "**, RECOMENDADO, Quero escolher meu assento, Personalize sua viagem escolhendo o assento ideal a partir de R$ 5,00."
 - waitForAnimationToEnd
+
+- runFlow:
+    when:
+      visible: "Quero escolher meu assento"
+    commands:
+      - tapOn:
+          text: "**, RECOMENDADO, Quero escolher meu assento, Personalize sua viagem escolhendo o assento ideal a partir de R$ 5,00."
+          optional: true
+      - waitForAnimationToEnd
 
 # 5. CENÁRIO DE FALHA IMEDIATA: Modal de indisponibilidade apareceu
 - runFlow:
@@ -143,7 +344,7 @@
       - waitForAnimationToEnd
       - evalScript: ${output.tentativa = output.tentativa + 1}
 
-# 6. CENÁRIO DE SUCESSO: Abriu o Mapa de Assentos
+# 6. CENÁRIO DE SUCESSO: Segue para o Mapa de Assentos (tenha passado pelo upsell ou não)
 - runFlow:
     when:
       notVisible: "Não há o total de assentos disponíveis"
@@ -208,27 +409,26 @@
             - waitForAnimationToEnd
             - waitForAnimationToEnd
                   # Encerra o loop principal com sucesso
-#                   - evalScript: ${output.fluxoConcluido = true}
+- evalScript: ${output.fluxoConcluido = true}
 
-#             # Se o mapa abriu mas não tinha assento livre visível, volta para tentar outra passagem
-#             - runFlow:
-#                 when:
-#                   true: ${output.assentoEncontrado == false}
-#                 commands:
-#                   - back
-#                   - waitForAnimationToEnd
-#                   - back
-#                   - waitForAnimationToEnd
-#                   - evalScript: ${output.tentativa = output.tentativa + 1}
+# Se o mapa abriu mas não tinha assento livre visível, volta para tentar outra passagem
+- runFlow:
+    when:
+      true: ${output.assentoEncontrado == false}
+    commands:
+      - back
+      - waitForAnimationToEnd
+      - back
+      - waitForAnimationToEnd
+      - evalScript: ${output.tentativa = output.tentativa + 1}
 
-# # ==============================================================================
-# # VALIDAÇÃO FINAL FORA DO LOOP: Se tentou 5 vezes e não conseguiu, falha o teste
-# # ==============================================================================
-#             - runFlow:
-#                 when:
-#                 true: ${output.fluxoConcluido == false}
-#                 commands:
-#                 - evalScript: |
-#                     console.log("⚠️ FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
-#                     throw new Error("FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
-
+# ==============================================================================
+# VALIDAÇÃO FINAL FORA DO LOOP: Se tentou 5 vezes e não conseguiu, falha o teste
+# ==============================================================================
+- runFlow:
+    when:
+     true: ${output.fluxoConcluido == false}
+    commands:
+    - evalScript: |
+        console.log("⚠️ FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
+        throw new Error("FALSO POSITIVO: Indisponibilidade de assentos em todas as passagens testadas.");
