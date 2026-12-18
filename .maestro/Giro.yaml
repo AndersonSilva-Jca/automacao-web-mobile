@@ -18,8 +18,8 @@ appId: com.everymind.clubegiro
     timeout: 10000
 - tapOn: "Senha"
 - inputText: ${SENHA}
-- tapOn: "ACESSAR"
 - hideKeyboard
+- tapOn: "ACESSAR"
 - extendedWaitUntil:
     visible: "Verifique seu e-mail"
     timeout: 10000
