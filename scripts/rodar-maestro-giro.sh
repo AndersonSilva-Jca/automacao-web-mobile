@@ -296,7 +296,7 @@ AVD_NAME="maestro-giro-ci"
 AVD_IMAGE="system-images;android-30;google_apis_playstore;x86_64"
 AVD_DEVICE="pixel_5"
 SERIAL="emulator-5554"
-
+UNAUTH_GRACE_SECONDS=120
 MAX_DEVICES=3
 BOOT_TIMEOUT=240
 TIMEOUT_TESTE=900
@@ -401,7 +401,7 @@ preparar_device() {
 }
 
 esperar_boot() {
-  local inicio agora boot pm_ok state unauth_streak=0
+  local inicio agora boot pm_ok unauth_inicio=0
   inicio=$(date +%s)
 
   while true; do
@@ -411,27 +411,24 @@ esperar_boot() {
       return 1
     fi
 
-    state=$(timeout 10 adb -s "$SERIAL" get-state 2>&1 || true)
-    if echo "$state" | grep -qi "unauthorized"; then
-      unauth_streak=$((unauth_streak + 1))
-      log "⚠️ ADB unauthorized no emulador (streak=$unauth_streak/$UNAUTH_MAX_STREAK)"
-      if [ "$unauth_streak" -eq "$UNAUTH_RETRY_AT" ]; then
-        reset_adb_daemon
-      elif [ "$unauth_streak" -ge "$UNAUTH_MAX_STREAK" ]; then
-        log "⚡ ADB unauthorized persistente — abortando tentativa para recriar emulador"
-        limpar_adb_travado
+    if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*unauthorized"; then
+      agora=$(date +%s)
+      [ "$unauth_inicio" -eq 0 ] && unauth_inicio=$agora
+      log "⚠️ ADB unauthorized no emulador (aguardando estabilizar sem derrubar o daemon)"
+      if [ $((agora - unauth_inicio)) -gt "$UNAUTH_GRACE_SECONDS" ]; then
+        log "⚡ ADB unauthorized persistente por ${UNAUTH_GRACE_SECONDS}s — recriando device"
         mostrar_log_emulador
         return 1
       fi
-      sleep 4
+      sleep 5
       continue
     fi
+    unauth_inicio=0
 
-    if [ "$state" = "device" ]; then
-      unauth_streak=0
-      boot=$(timeout 10 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+    if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*device"; then
+      boot=$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
       if [ "$boot" = "1" ]; then
-        pm_ok=$(timeout 15 adb -s "$SERIAL" shell pm path android 2>/dev/null | tr -d '\r' || true)
+        pm_ok=$(timeout 15 adb -s emulator-5554 shell pm path android 2>/dev/null | tr -d '\r')
         if [ -n "$pm_ok" ]; then
           preparar_device
           return 0
