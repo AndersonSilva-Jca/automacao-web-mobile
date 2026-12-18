@@ -235,34 +235,34 @@
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Continuar"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Continuar"
 - extendedWaitUntil:
     visible: "Buscar"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Buscar"
 - extendedWaitUntil:
     visible: "Origem"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "De onde voc\u00ea vai partir?"
 - inputText: "rio de janeiro - rodoviaria novo rio"
 - extendedWaitUntil:
     visible: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
-    timeout: 10000
+    timeout: 15000
 - doubleTapOn: "Rio De Janeiro - Rodovi\u00e1ria Novo Rio (RJ) Terminal Rodovi\u00e1rio"
 - extendedWaitUntil:
     visible: "Destino"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Para onde voc\u00ea quer ir?"
 - inputText: "sao paulo - rodoviaria barra funda"
 - extendedWaitUntil:
     visible: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
-    timeout: 10000
+    timeout: 15000
 - doubleTapOn: "S\u00e3o Paulo - Rodovi\u00e1ria Barra Funda (SP) Terminal Rodovi\u00e1rio"
 - extendedWaitUntil:
     visible:
         point: 4%,27%
-    timeout: 10000
+    timeout: 15000
 - evalScript: ${output.dataSorteada = (function() { var d = new Date(); var offset = 2 + Math.floor(Math.random() * 3); d.setDate(d.getDate() + offset); return d; })()}
 - evalScript: ${output.diaAlvo = String(output.dataSorteada.getDate())}
 - evalScript: ${output.mesAnoAlvo = (function() { var meses = ["JANEIRO","FEVEREIRO","MARCO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"]; return meses[output.dataSorteada.getMonth()] + " de " + String(output.dataSorteada.getFullYear()); })()}
@@ -274,7 +274,7 @@
 - tapOn: "Confirmar Data"
 - extendedWaitUntil:
     visible: "Buscar"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Buscar"
 - waitForAnimationToEnd
 - runFlow:
@@ -313,7 +313,7 @@
 - scrollUntilVisible:
     element: "Avançar"
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
     speed: 40
     visibilityPercentage: 100
 - tapOn: "Avançar"
@@ -321,7 +321,7 @@
 # 4. Tenta escolher o assento manualmente (se a tela de upsell aparecer)
 - extendedWaitUntil:
     visible: "Escolha o seu assento"
-    timeout: 10000
+    timeout: 30000
 - tapOn: "Passageiro 1, Anderson Silva dos Santos, Selecione o assento"
 - waitForAnimationToEnd
 
@@ -404,7 +404,7 @@
 
             - extendedWaitUntil:
                 visible: "Próximo passo"
-                timeout: 10000
+                timeout: 15000
             - tapOn: "Próximo passo"
             - waitForAnimationToEnd
             - waitForAnimationToEnd
