@@ -19,3 +19,11 @@ appId: com.everymind.clubegiro
 - tapOn: "Senha"
 - inputText: ${SENHA}
 - tapOn: "ACESSAR"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Verifique seu e-mail"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Verifique seu e-mail"
+    file: subflows/giro_2fa.yaml
