@@ -248,17 +248,27 @@ jobs:
               failed += app_failed
 
               if app_failed > 0:
-                  png_rels = sorted([
-                      os.path.relpath(p, app_dir).replace(os.sep, "/")
-                      for p in glob.glob(os.path.join(app_dir, "**", "*.png"), recursive=True)
+                  png_candidates = [
+                      p for p in glob.glob(os.path.join(app_dir, "**", "*.png"), recursive=True)
                       if os.path.isfile(p)
-                  ])
-                  imgs_html = "".join([
-                      f"<div style='margin:10px 0'><p><strong>{html.escape(os.path.basename(r))}</strong></p>"
-                      f"<a href='./{app_slug}/{urllib.parse.quote(r, safe='/')}' target='_blank'>"
-                      f"<img src='./{app_slug}/{urllib.parse.quote(r, safe='/')}' style='max-width:300px;border:1px solid #ccc;border-radius:6px'/></a></div>"
-                      for r in png_rels
-                  ]) or "<p>Nenhuma imagem anexada.</p>"
+                  ]
+
+                  def _step_sort_key(path):
+                      base = os.path.basename(path)
+                      m = re.search(r"step\s*-\s*(\d+)", base, re.IGNORECASE)
+                      step_num = int(m.group(1)) if m else -1
+                      return (step_num, os.path.getmtime(path))
+
+                  if png_candidates:
+                      last_png = max(png_candidates, key=_step_sort_key)
+                      rel_png = os.path.relpath(last_png, app_dir).replace(os.sep, "/")
+                      imgs_html = (
+                          f"<div style='margin:10px 0'><p><strong>{html.escape(os.path.basename(last_png))}</strong></p>"
+                          f"<a href='./{app_slug}/{urllib.parse.quote(rel_png, safe='/')}' target='_blank'>"
+                          f"<img src='./{app_slug}/{urllib.parse.quote(rel_png, safe='/')}' style='max-width:340px;border:1px solid #ccc;border-radius:6px'/></a></div>"
+                      )
+                  else:
+                      imgs_html = "<p>Nenhuma imagem anexada.</p>"
               else:
                   imgs_html = ""
 

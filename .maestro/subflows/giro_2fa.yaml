@@ -1,0 +1,13 @@
+appId: com.everyMind.clubegiro
+---
+- extendedWaitUntil:
+    visible: "Verifique seu e-mail"
+    timeout: 15000
+
+# Campos em aberto — ajuste conforme o inspector/hierarchy do app
+- tapOn:
+    point: 6%,42%
+- inputText: ${OTP_CODE}
+
+# Se o app exigir toque em Confirmar após preencher os 6 dígitos:
+- tapOn: "Confirmar"
