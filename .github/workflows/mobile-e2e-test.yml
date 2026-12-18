@@ -24,9 +24,13 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 1   # um teste por vez: cada um sobe o próprio emulador do zero
+      max-parallel: 2   # um teste por vez: cada um sobe o próprio emulador do zero
       matrix:
         include:
+          - app: wemobi
+            label: Wemobi
+            apk_dirs: "wemobi"
+            flow: Wemobi.yaml
           - app: cometa
             label: Cometa
             apk_dirs: "cometa"
@@ -39,10 +43,6 @@ jobs:
             label: Catarinense
             apk_dirs: "catarinense"
             flow: Catarinense.yaml
-          - app: wemobi
-            label: Wemobi
-            apk_dirs: "wemobi"
-            flow: Wemobi.yaml
 
     steps:
       - name: Checkout
