@@ -12,10 +12,10 @@ appId: com.everymind.clubegiro
     visible: "Email"
     timeout: 10000
 - tapOn: "Email"
-- inputText: ${LOGIN1}
+- inputText: ${LOGIN}
 - extendedWaitUntil:
     visible: "Senha"
     timeout: 10000
 - tapOn: "Senha"
-- inputText: ${SENHA1}
+- inputText: ${SENHA}
 - tapOn: "ACESSAR"

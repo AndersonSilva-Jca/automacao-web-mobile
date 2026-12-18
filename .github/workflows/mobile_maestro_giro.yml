@@ -1013,7 +1013,9 @@ jobs:
           REPORT_FOLDER: ${{ env.REPORT_FOLDER }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           R2_PUBLIC_URL: ${{ env.R2_PUBLIC_URL }}
-        run: node scripts/enviar-resultados-appscript-maestro.js
+        run: |
+          npm install --no-save xml2js
+          node scripts/enviar-resultados-appscript-maestro.js
 
       - name: GitHub Summary
         if: always()

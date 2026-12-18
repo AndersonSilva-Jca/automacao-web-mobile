@@ -112,6 +112,12 @@ esperar_boot() {
       mostrar_log_emulador
       return 1
     fi
+    if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*unauthorized"; then
+      log "⚠️ ADB unauthorized no emulador — reiniciando servidor ADB"
+      timeout 10 adb kill-server >/dev/null 2>&1 || true
+      sleep 3
+      continue
+    fi
     if timeout 10 adb devices 2>/dev/null | grep -q "^emulator-5554[[:space:]]*device"; then
       boot=$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
       if [ "$boot" = "1" ]; then
