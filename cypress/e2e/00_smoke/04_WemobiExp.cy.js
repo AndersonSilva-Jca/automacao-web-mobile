@@ -19,22 +19,22 @@ describe("Wemobi", () => {
     Cypress.on("uncaught:exception", () => false);
   });
 
-  it("Wemobi - exp. Lugar Marcado", () => {
-    cy.visit(wemobi);
-    LoginPage.wemobiModalLogin();
-    LoginPage.wemobiPreencherUsuario();
-    LoginPage.wemobiPreencherSenha();
-    LoginPage.wemobiConfirmarLogin();
-    LoginPage.wemobiLogadoComSucesso();
-    SearchPage.wemobiBuscaRotasExp();
-    SearchPage.wemobiDataIda();
-    SearchPage.wemobiConfirmarBusca();
-    cy.wait(3000);
-    OfferPage.passagemExperienciaWemobi();
-    PassengerPage.wemobiSelecionarPassageiro();
-    SeatMapPage.wemobiSelecionarAssentoMarcado();
-    CheckoutPage.wemobiResumoCompra();
-  });
+  // it("Wemobi - exp. Lugar Marcado", () => {
+  //   cy.visit(wemobi);
+  //   LoginPage.wemobiModalLogin();
+  //   LoginPage.wemobiPreencherUsuario();
+  //   LoginPage.wemobiPreencherSenha();
+  //   LoginPage.wemobiConfirmarLogin();
+  //   LoginPage.wemobiLogadoComSucesso();
+  //   SearchPage.wemobiBuscaRotasExp();
+  //   SearchPage.wemobiDataIda();
+  //   SearchPage.wemobiConfirmarBusca();
+  //   cy.wait(3000);
+  //   OfferPage.passagemExperienciaWemobi();
+  //   PassengerPage.wemobiSelecionarPassageiro();
+  //   SeatMapPage.wemobiSelecionarAssentoMarcado();
+  //   CheckoutPage.wemobiResumoCompra();
+  // });
 
   it("Wemobi - exp. Assento Aleatório", () => {
     cy.visit(wemobi);

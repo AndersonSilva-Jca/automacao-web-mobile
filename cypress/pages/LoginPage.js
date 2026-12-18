@@ -18,14 +18,14 @@ class LoginPage {
     });
   }
   preencherUsuario1001() {
-    cy.env(["login"]).then((env) => {
-      cy.preencherCampo(loc.USUARIO, env.login);
+    cy.env(["login4"]).then((env) => {
+      cy.preencherCampo(loc.USUARIO, env.login4);
     });
   }
 
   PreencherSenha1001() {
-    cy.env(["senha"]).then((env) => {
-      cy.preencherCampo(loc.SENHA, env.senha);
+    cy.env(["senha4"]).then((env) => {
+      cy.preencherCampo(loc.SENHA, env.senha4);
     });
   }
   preencherUsuarioExpSul() {
@@ -153,14 +153,14 @@ class LoginPage {
   }
 
   wemobiPreencherUsuario() {
-    cy.env(["login"]).then((env) => {
-      cy.preencherCampo(loc.USUARIO, env.login);
+    cy.env(["login4"]).then((env) => {
+      cy.preencherCampo(loc.USUARIO, env.login4);
     });
   }
 
   wemobiPreencherSenha() {
-    cy.env(["senha"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha, { log: false });
+    cy.env(["senha4"]).then((env) => {
+      cy.get(loc.SENHA).type(env.senha4, { log: false });
     });
   }
 
