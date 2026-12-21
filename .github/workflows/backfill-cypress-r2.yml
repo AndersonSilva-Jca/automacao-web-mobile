@@ -1,4 +1,4 @@
-name: Backfill Cypress R2 (Erros)
+name: Backfill Cypress R2 (18 a 21 - Erros)
 
 on:
   workflow_dispatch:
@@ -8,10 +8,15 @@ on:
         required: true
         default: "web-e2e.yml"
         type: string
-      days:
-        description: "Janela em dias para buscar execuções"
+      start_date_br:
+        description: "Data inicial (America/Sao_Paulo, YYYY-MM-DD)"
         required: true
-        default: "4"
+        default: "2026-12-18"
+        type: string
+      end_date_br:
+        description: "Data final inclusive (America/Sao_Paulo, YYYY-MM-DD)"
+        required: true
+        default: "2026-12-21"
         type: string
       bucket:
         description: "Bucket R2 de destino"
@@ -34,50 +39,74 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.CYPRESS_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CYPRESS_R2_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto
-      R2_ENDPOINT: "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
+      R2_ENDPOINT: "https://${{ secrets.CYPRESS_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
 
     steps:
-      - name: Baixar artefatos de erro dos últimos N dias e enviar ao R2
+      - name: Preparar Git (HTTP/1.1 e buffer para mitigar falhas TLS/HTTP2)
+        run: |
+          git config --global http.version HTTP/1.1
+          git config --global http.postBuffer 524288000
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 120
+
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Baixar artefatos de erro (18 a 21) e enviar ao R2
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/backfill
-          CUTOFF_ISO=$(date -u -d "-${{ inputs.days }} days" +%Y-%m-%dT%H:%M:%SZ)
+
+          # Converte janela em America/Sao_Paulo (-03:00) para UTC ISO-8601
+          START_UTC=$(date -u -d "${{ inputs.start_date_br }} 00:00:00 -03:00" +%Y-%m-%dT%H:%M:%SZ)
+          END_UTC=$(date -u -d "${{ inputs.end_date_br }} 23:59:59 -03:00" +%Y-%m-%dT%H:%M:%SZ)
 
           RUNS_JSON=$(gh run list \
+            -R "${{ github.repository }}" \
             --workflow "${{ inputs.workflow_file }}" \
-            --limit 200 \
+            --limit 500 \
             --json databaseId,number,createdAt,conclusion)
 
           ROWS=$(echo "$RUNS_JSON" | jq -r \
-            --arg cutoff "$CUTOFF_ISO" \
+            --arg start "$START_UTC" \
+            --arg end "$END_UTC" \
             --arg conclusions "${{ inputs.conclusions }}" \
             '($conclusions | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $allowed
              | .[]
-             | select(.createdAt >= $cutoff and (.conclusion as $c | $allowed | index($c)))
-             | "\(.databaseId)\t\(.number)\t\(.conclusion)"')
+             | select(.createdAt >= $start and .createdAt <= $end)
+             | select(.conclusion as $c | $allowed | index($c))
+             | "\(.databaseId)\t\(.number)\t\(.conclusion)\t\(.createdAt)"')
 
           if [ -z "$ROWS" ]; then
-            echo "Nenhuma run com erro (${{ inputs.conclusions }}) encontrada em ${{ inputs.workflow_file }} nos últimos ${{ inputs.days }} dias."
+            echo "Nenhuma run com erro (${{ inputs.conclusions }}) entre ${{ inputs.start_date_br }} e ${{ inputs.end_date_br }}."
             exit 0
           fi
 
-          while IFS=$'\t' read -r RUN_ID RUN_NUMBER CONCLUSION; do
+          while IFS=$'\t' read -r RUN_ID RUN_NUMBER CONCLUSION CREATED_AT; do
             DEST="/tmp/backfill/run-${RUN_ID}"
             rm -rf "$DEST"
             mkdir -p "$DEST"
-            echo "Baixando artefatos da run_id=$RUN_ID (number=$RUN_NUMBER, conclusion=$CONCLUSION)..."
-            if gh run download "$RUN_ID" -D "$DEST"; then
-              SOURCE_DIR="$DEST"
-              if [ -d "$DEST/upload" ]; then
+            echo "Baixando run_id=$RUN_ID (number=$RUN_NUMBER, conclusion=$CONCLUSION, createdAt=$CREATED_AT)..."
+
+            if gh run download "$RUN_ID" -R "${{ github.repository }}" -D "$DEST"; then
+              if [ -d "$DEST/cypress/reports" ]; then
+                SOURCE_DIR="$DEST/cypress/reports"
+              elif [ -d "$DEST/upload" ]; then
                 SOURCE_DIR="$DEST/upload"
+              else
+                SOURCE_DIR="$DEST"
               fi
-              aws s3 sync "$SOURCE_DIR" "s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}" \
+
+              aws s3 sync "$SOURCE_DIR" "s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e" \
                 --endpoint-url "$R2_ENDPOINT"
-              echo "Enviado para s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}"
+              echo "Enviado para s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e"
             else
               echo "Aviso: run $RUN_ID sem artefatos ou já expirados."
             fi
