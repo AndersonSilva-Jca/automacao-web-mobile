@@ -1,0 +1,74 @@
+name: Backfill Cypress R2 (4 dias)
+
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_file:
+        description: "Arquivo do workflow do Cypress"
+        required: true
+        default: "web-e2e.yml"
+        type: string
+      days:
+        description: "Janela em dias para buscar execuções"
+        required: true
+        default: "4"
+        type: string
+      bucket:
+        description: "Bucket R2 de destino"
+        required: true
+        default: "cypress-reports"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
+
+    steps:
+      - name: Baixar artefatos dos últimos N dias e enviar ao R2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/backfill
+          CUTOFF_ISO=$(date -u -d "-${{ inputs.days }} days" +%Y-%m-%dT%H:%M:%SZ)
+
+          RUNS_JSON=$(gh run list \
+            --workflow "${{ inputs.workflow_file }}" \
+            --limit 200 \
+            --json databaseId,runNumber,createdAt,status)
+
+          ROWS=$(echo "$RUNS_JSON" | jq -r --arg cutoff "$CUTOFF_ISO" \
+            '.[] | select(.createdAt >= $cutoff) | "\(.databaseId)\t\(.runNumber)"')
+
+          if [ -z "$ROWS" ]; then
+            echo "Nenhuma run encontrada em ${{ inputs.workflow_file }} nos últimos ${{ inputs.days }} dias."
+            exit 0
+          fi
+
+          while IFS=$'\t' read -r RUN_ID RUN_NUMBER; do
+            DEST="/tmp/backfill/run-${RUN_ID}"
+            rm -rf "$DEST"
+            mkdir -p "$DEST"
+            echo "Baixando artefatos da run_id=$RUN_ID (run_number=$RUN_NUMBER)..."
+            if gh run download "$RUN_ID" -D "$DEST"; then
+              SOURCE_DIR="$DEST"
+              if [ -d "$DEST/upload" ]; then
+                SOURCE_DIR="$DEST/upload"
+              fi
+              aws s3 sync "$SOURCE_DIR" "s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}" \
+                --endpoint-url "$R2_ENDPOINT"
+              echo "Enviado para s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}"
+            else
+              echo "Aviso: run $RUN_ID sem artefatos ou já expirados."
+            fi
+          done <<< "$ROWS"
