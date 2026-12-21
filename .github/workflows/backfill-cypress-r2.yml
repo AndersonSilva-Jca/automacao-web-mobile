@@ -1,4 +1,4 @@
-name: Backfill Cypress R2 (4 dias)
+name: Backfill Cypress R2 (Erros)
 
 on:
   workflow_dispatch:
@@ -18,6 +18,11 @@ on:
         required: true
         default: "cypress-reports"
         type: string
+      conclusions:
+        description: "Conclusões de erro (separadas por vírgula)"
+        required: true
+        default: "failure,timed_out"
+        type: string
 
 permissions:
   actions: read
@@ -35,7 +40,7 @@ jobs:
       R2_ENDPOINT: "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
 
     steps:
-      - name: Baixar artefatos dos últimos N dias e enviar ao R2
+      - name: Baixar artefatos de erro dos últimos N dias e enviar ao R2
         shell: bash
         run: |
           set -euo pipefail
@@ -45,21 +50,26 @@ jobs:
           RUNS_JSON=$(gh run list \
             --workflow "${{ inputs.workflow_file }}" \
             --limit 200 \
-            --json databaseId,runNumber,createdAt,status)
+            --json databaseId,number,createdAt,conclusion)
 
-          ROWS=$(echo "$RUNS_JSON" | jq -r --arg cutoff "$CUTOFF_ISO" \
-            '.[] | select(.createdAt >= $cutoff) | "\(.databaseId)\t\(.runNumber)"')
+          ROWS=$(echo "$RUNS_JSON" | jq -r \
+            --arg cutoff "$CUTOFF_ISO" \
+            --arg conclusions "${{ inputs.conclusions }}" \
+            '($conclusions | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $allowed
+             | .[]
+             | select(.createdAt >= $cutoff and (.conclusion as $c | $allowed | index($c)))
+             | "\(.databaseId)\t\(.number)\t\(.conclusion)"')
 
           if [ -z "$ROWS" ]; then
-            echo "Nenhuma run encontrada em ${{ inputs.workflow_file }} nos últimos ${{ inputs.days }} dias."
+            echo "Nenhuma run com erro (${{ inputs.conclusions }}) encontrada em ${{ inputs.workflow_file }} nos últimos ${{ inputs.days }} dias."
             exit 0
           fi
 
-          while IFS=$'\t' read -r RUN_ID RUN_NUMBER; do
+          while IFS=$'\t' read -r RUN_ID RUN_NUMBER CONCLUSION; do
             DEST="/tmp/backfill/run-${RUN_ID}"
             rm -rf "$DEST"
             mkdir -p "$DEST"
-            echo "Baixando artefatos da run_id=$RUN_ID (run_number=$RUN_NUMBER)..."
+            echo "Baixando artefatos da run_id=$RUN_ID (number=$RUN_NUMBER, conclusion=$CONCLUSION)..."
             if gh run download "$RUN_ID" -D "$DEST"; then
               SOURCE_DIR="$DEST"
               if [ -d "$DEST/upload" ]; then
