@@ -111,7 +111,7 @@
 #               echo "Aviso: run $RUN_ID sem artefatos ou já expirados."
 #             fi
 #           done <<< "$ROWS"
-name: Backfill Cypress R2 (18 a 21 - Relatório Unificado)
+name: Backfill Cypress R2 (10 a 24 - Relatório Unificado)
 
 on:
   workflow_dispatch:
@@ -124,12 +124,12 @@ on:
       start_date_br:
         description: "Data inicial (America/Sao_Paulo, YYYY-MM-DD)"
         required: true
-        default: "2026-12-18"
+        default: "2026-12-10"
         type: string
       end_date_br:
         description: "Data final inclusive (America/Sao_Paulo, YYYY-MM-DD)"
         required: true
-        default: "2026-12-21"
+        default: "2026-12-24"
         type: string
       bucket:
         description: "Bucket R2 de destino"
@@ -142,9 +142,9 @@ on:
         default: "failure,timed_out"
         type: string
       r2_prefix:
-        description: "Pasta destino no R2 (ex: reports/backfill-2026-12-18_2026-12-21/01_e2e)"
+        description: "Pasta destino no R2 (ex: reports/backfill-2026-12-10_2026-12-24/01_e2e)"
         required: true
-        default: "reports/backfill-2026-12-18_2026-12-21/01_e2e"
+        default: "reports/backfill-2026-12-10_2026-12-24/01_e2e"
         type: string
 
 permissions:
