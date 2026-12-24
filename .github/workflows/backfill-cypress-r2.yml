@@ -1,4 +1,117 @@
-name: Backfill Cypress R2 (18 a 21 - Erros)
+# name: Backfill Cypress R2 (18 a 21 - Erros)
+
+# on:
+#   workflow_dispatch:
+#     inputs:
+#       workflow_file:
+#         description: "Arquivo do workflow do Cypress"
+#         required: true
+#         default: "web-e2e.yml"
+#         type: string
+#       start_date_br:
+#         description: "Data inicial (America/Sao_Paulo, YYYY-MM-DD)"
+#         required: true
+#         default: "2026-12-18"
+#         type: string
+#       end_date_br:
+#         description: "Data final inclusive (America/Sao_Paulo, YYYY-MM-DD)"
+#         required: true
+#         default: "2026-12-21"
+#         type: string
+#       bucket:
+#         description: "Bucket R2 de destino"
+#         required: true
+#         default: "cypress-reports"
+#         type: string
+#       conclusions:
+#         description: "Conclusões de erro (separadas por vírgula)"
+#         required: true
+#         default: "failure,timed_out"
+#         type: string
+
+# permissions:
+#   actions: read
+#   contents: read
+
+# jobs:
+#   backfill:
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 60
+#     env:
+#       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#       AWS_ACCESS_KEY_ID: ${{ secrets.CYPRESS_R2_ACCESS_KEY_ID }}
+#       AWS_SECRET_ACCESS_KEY: ${{ secrets.CYPRESS_R2_SECRET_ACCESS_KEY }}
+#       AWS_DEFAULT_REGION: auto
+#       R2_ENDPOINT: "https://${{ secrets.CYPRESS_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com"
+
+#     steps:
+#       - name: Preparar Git (HTTP/1.1 e buffer para mitigar falhas TLS/HTTP2)
+#         run: |
+#           git config --global http.version HTTP/1.1
+#           git config --global http.postBuffer 524288000
+#           git config --global http.lowSpeedLimit 1000
+#           git config --global http.lowSpeedTime 120
+
+#       - name: Checkout do código
+#         uses: actions/checkout@v4
+#         with:
+#           fetch-depth: 1
+#           persist-credentials: false
+
+#       - name: Baixar artefatos de erro (18 a 21) e enviar ao R2
+#         shell: bash
+#         run: |
+#           set -euo pipefail
+#           mkdir -p /tmp/backfill
+
+#           # Converte janela em America/Sao_Paulo (-03:00) para UTC ISO-8601
+#           START_UTC=$(date -u -d "${{ inputs.start_date_br }} 00:00:00 -03:00" +%Y-%m-%dT%H:%M:%SZ)
+#           END_UTC=$(date -u -d "${{ inputs.end_date_br }} 23:59:59 -03:00" +%Y-%m-%dT%H:%M:%SZ)
+
+#           RUNS_JSON=$(gh run list \
+#             -R "${{ github.repository }}" \
+#             --workflow "${{ inputs.workflow_file }}" \
+#             --limit 500 \
+#             --json databaseId,number,createdAt,conclusion)
+
+#           ROWS=$(echo "$RUNS_JSON" | jq -r \
+#             --arg start "$START_UTC" \
+#             --arg end "$END_UTC" \
+#             --arg conclusions "${{ inputs.conclusions }}" \
+#             '($conclusions | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $allowed
+#              | .[]
+#              | select(.createdAt >= $start and .createdAt <= $end)
+#              | select(.conclusion as $c | $allowed | index($c))
+#              | "\(.databaseId)\t\(.number)\t\(.conclusion)\t\(.createdAt)"')
+
+#           if [ -z "$ROWS" ]; then
+#             echo "Nenhuma run com erro (${{ inputs.conclusions }}) entre ${{ inputs.start_date_br }} e ${{ inputs.end_date_br }}."
+#             exit 0
+#           fi
+
+#           while IFS=$'\t' read -r RUN_ID RUN_NUMBER CONCLUSION CREATED_AT; do
+#             DEST="/tmp/backfill/run-${RUN_ID}"
+#             rm -rf "$DEST"
+#             mkdir -p "$DEST"
+#             echo "Baixando run_id=$RUN_ID (number=$RUN_NUMBER, conclusion=$CONCLUSION, createdAt=$CREATED_AT)..."
+
+#             if gh run download "$RUN_ID" -R "${{ github.repository }}" -D "$DEST"; then
+#               if [ -d "$DEST/cypress/reports" ]; then
+#                 SOURCE_DIR="$DEST/cypress/reports"
+#               elif [ -d "$DEST/upload" ]; then
+#                 SOURCE_DIR="$DEST/upload"
+#               else
+#                 SOURCE_DIR="$DEST"
+#               fi
+
+#               aws s3 sync "$SOURCE_DIR" "s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e" \
+#                 --endpoint-url "$R2_ENDPOINT"
+#               echo "Enviado para s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e"
+#             else
+#               echo "Aviso: run $RUN_ID sem artefatos ou já expirados."
+#             fi
+#           done <<< "$ROWS"
+name: Backfill Cypress R2 (18 a 21 - Relatório Unificado)
 
 on:
   workflow_dispatch:
@@ -27,6 +140,11 @@ on:
         description: "Conclusões de erro (separadas por vírgula)"
         required: true
         default: "failure,timed_out"
+        type: string
+      r2_prefix:
+        description: "Pasta destino no R2 (ex: reports/backfill-2026-12-18_2026-12-21/01_e2e)"
+        required: true
+        default: "reports/backfill-2026-12-18_2026-12-21/01_e2e"
         type: string
 
 permissions:
@@ -58,11 +176,24 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Baixar artefatos de erro (18 a 21) e enviar ao R2
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependências do projeto (Mochawesome)
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Baixar artefatos de erro (18 a 21), mesclar e enviar relatório unificado ao R2
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/backfill
+          WORK_DIR="/tmp/backfill"
+          RAW_DIR="$WORK_DIR/raw"
+          MERGED_JSON_DIR="$WORK_DIR/json"
+          OUT_DIR="$WORK_DIR/reports"
+          rm -rf "$WORK_DIR"
+          mkdir -p "$RAW_DIR" "$MERGED_JSON_DIR" "$OUT_DIR"
 
           # Converte janela em America/Sao_Paulo (-03:00) para UTC ISO-8601
           START_UTC=$(date -u -d "${{ inputs.start_date_br }} 00:00:00 -03:00" +%Y-%m-%dT%H:%M:%SZ)
@@ -89,25 +220,51 @@ jobs:
             exit 0
           fi
 
+          BAIXADAS=0
           while IFS=$'\t' read -r RUN_ID RUN_NUMBER CONCLUSION CREATED_AT; do
-            DEST="/tmp/backfill/run-${RUN_ID}"
-            rm -rf "$DEST"
+            DEST="$RAW_DIR/run-${RUN_ID}"
             mkdir -p "$DEST"
             echo "Baixando run_id=$RUN_ID (number=$RUN_NUMBER, conclusion=$CONCLUSION, createdAt=$CREATED_AT)..."
 
             if gh run download "$RUN_ID" -R "${{ github.repository }}" -D "$DEST"; then
-              if [ -d "$DEST/cypress/reports" ]; then
-                SOURCE_DIR="$DEST/cypress/reports"
-              elif [ -d "$DEST/upload" ]; then
-                SOURCE_DIR="$DEST/upload"
-              else
-                SOURCE_DIR="$DEST"
-              fi
+              BAIXADAS=$((BAIXADAS + 1))
 
-              aws s3 sync "$SOURCE_DIR" "s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e" \
-                --endpoint-url "$R2_ENDPOINT"
-              echo "Enviado para s3://${{ inputs.bucket }}/reports/${RUN_NUMBER}/01_e2e"
+              # Coleta JSONs do Mochawesome com prefixo único por run para evitar sobrescrita
+              while IFS= read -r -d '' json_file; do
+                base_name=$(basename "$json_file")
+                cp -f "$json_file" "$MERGED_JSON_DIR/run${RUN_NUMBER}_${RUN_ID}_${base_name}"
+              done < <(find "$DEST" -type f -name "*.json" ! -name "index.json" ! -name "merged-report.json" -print0)
+
+              # Preserva screenshots/vídeos/assets em subpasta por run dentro do relatório unificado
+              if [ -d "$DEST/cypress/reports/screenshots" ]; then
+                mkdir -p "$OUT_DIR/screenshots/run-${RUN_NUMBER}"
+                cp -rn "$DEST/cypress/reports/screenshots/." "$OUT_DIR/screenshots/run-${RUN_NUMBER}/" 2>/dev/null || true
+              fi
+              if [ -d "$DEST/cypress/reports/videos" ]; then
+                mkdir -p "$OUT_DIR/videos/run-${RUN_NUMBER}"
+                cp -rn "$DEST/cypress/reports/videos/." "$OUT_DIR/videos/run-${RUN_NUMBER}/" 2>/dev/null || true
+              fi
             else
               echo "Aviso: run $RUN_ID sem artefatos ou já expirados."
             fi
           done <<< "$ROWS"
+
+          JSON_COUNT=$(find "$MERGED_JSON_DIR" -type f -name "*.json" | wc -l)
+          echo "Runs baixadas: $BAIXADAS | JSONs coletados: $JSON_COUNT"
+
+          if [ "$JSON_COUNT" -eq 0 ]; then
+            echo "Nenhum JSON do Mochawesome encontrado nos artefatos baixados para mesclar."
+            exit 0
+          fi
+
+          npx mochawesome-merge "$MERGED_JSON_DIR/*.json" > "$WORK_DIR/merged-report.json"
+          npx marge "$WORK_DIR/merged-report.json" \
+            --reportDir "$OUT_DIR" \
+            --reportFilename index \
+            --inline \
+            --reportTitle "Backfill E2E (${{ inputs.start_date_br }} a ${{ inputs.end_date_br }})"
+          cp -f "$WORK_DIR/merged-report.json" "$OUT_DIR/index.json"
+
+          aws s3 sync "$OUT_DIR" "s3://${{ inputs.bucket }}/${{ inputs.r2_prefix }}" \
+            --endpoint-url "$R2_ENDPOINT"
+          echo "Relatório unificado enviado para s3://${{ inputs.bucket }}/${{ inputs.r2_prefix }}"
