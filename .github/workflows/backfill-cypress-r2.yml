@@ -124,12 +124,12 @@ on:
       start_date_br:
         description: "Data inicial (America/Sao_Paulo, YYYY-MM-DD)"
         required: true
-        default: "2026-12-18"
+        default: "2026-12-10"
         type: string
       end_date_br:
         description: "Data final inclusive (America/Sao_Paulo, YYYY-MM-DD)"
         required: true
-        default: "2026-12-21"
+        default: "2026-12-24"
         type: string
       bucket:
         description: "Bucket R2 de destino"
