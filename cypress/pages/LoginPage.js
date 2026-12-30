@@ -153,14 +153,14 @@ class LoginPage {
   }
 
   wemobiPreencherUsuario() {
-    cy.env(["login4"]).then((env) => {
-      cy.preencherCampo(loc.USUARIO, env.login4);
+    cy.env(["login"]).then((env) => {
+      cy.preencherCampo(loc.USUARIO, env.login);
     });
   }
 
   wemobiPreencherSenha() {
-    cy.env(["senha4"]).then((env) => {
-      cy.get(loc.SENHA).type(env.senha4, { log: false });
+    cy.env(["senha"]).then((env) => {
+      cy.get(loc.SENHA).type(env.senha, { log: false });
     });
   }
 
