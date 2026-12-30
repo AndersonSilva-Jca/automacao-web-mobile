@@ -25,7 +25,7 @@ class PassengerPage {
   wemobiSelecionarPassageiro() {
     cy.fecharModalUpgradePoltrona();
     cy.get(loc.CHECK_PASSAGEIRO, { timeout: 90000 }).click({ force: true });
-    cy.fecharModalUpgradePoltrona();
+    // cy.fecharModalUpgradePoltrona();
     cy.get(loc.WEMOBI_AVANCAR_PASSAGEIRO).should("be.visible").and("not.be.disabled").click();
   }
 }
